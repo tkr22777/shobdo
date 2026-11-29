@@ -116,20 +116,33 @@ class SnapshotStore:
         archive_path = snapshot_dir / "Dictionary.gz"
         meta_path = snapshot_dir / "meta.json"
 
-        logger.info(f"Creating snapshot from container '{self.container}', db '{self.db}' ...")
+        logger.info(
+            f"Creating snapshot from container '{self.container}', db '{self.db}' ..."
+        )
 
         # Step 1: mongodump inside the container → temp archive
-        self._run([
-            "docker", "exec", self.container,
+        self._run(
+            [
+                "docker",
+                "exec",
+                self.container,
+                "mongodump",
+                "-d",
+                self.db,
+                f"--archive={_TMP_PATH_IN_CONTAINER}",
+                "--gzip",
+            ],
             "mongodump",
-            "-d", self.db,
-            f"--archive={_TMP_PATH_IN_CONTAINER}",
-            "--gzip",
-        ], "mongodump")
+        )
 
         # Step 2: copy archive out of the container
         self._run(
-            ["docker", "cp", f"{self.container}:{_TMP_PATH_IN_CONTAINER}", str(archive_path)],
+            [
+                "docker",
+                "cp",
+                f"{self.container}:{_TMP_PATH_IN_CONTAINER}",
+                str(archive_path),
+            ],
             "docker cp",
         )
 
@@ -175,16 +188,20 @@ class SnapshotStore:
                     metas.append(meta)
                     continue
                 except json.JSONDecodeError:
-                    logger.warning(f"Corrupted meta.json in snapshot '{d.name}' — falling back to directory name heuristic")
+                    logger.warning(
+                        f"Corrupted meta.json in snapshot '{d.name}' — falling back to directory name heuristic"
+                    )
             # Fallback: synthesise from directory name
-            metas.append({
-                "id": d.name,
-                "path": str(archive),
-                "label": "",
-                "db": self.db,
-                "created_at": d.name[:16].replace("_", "T").replace("-", ":", 2),
-                "size_bytes": archive.stat().st_size,
-            })
+            metas.append(
+                {
+                    "id": d.name,
+                    "path": str(archive),
+                    "label": "",
+                    "db": self.db,
+                    "created_at": d.name[:16].replace("_", "T").replace("-", ":", 2),
+                    "size_bytes": archive.stat().st_size,
+                }
+            )
         return metas
 
     # ------------------------------------------------------------------
@@ -206,23 +223,36 @@ class SnapshotStore:
         if not archive_path.exists():
             raise FileNotFoundError(f"Snapshot archive not found: {archive_path}")
 
-        logger.info(f"Restoring snapshot '{snapshot_id}' into container '{self.container}' ...")
+        logger.info(
+            f"Restoring snapshot '{snapshot_id}' into container '{self.container}' ..."
+        )
 
         # Step 1: copy archive into the container
         self._run(
-            ["docker", "cp", str(archive_path), f"{self.container}:{_TMP_PATH_IN_CONTAINER}"],
+            [
+                "docker",
+                "cp",
+                str(archive_path),
+                f"{self.container}:{_TMP_PATH_IN_CONTAINER}",
+            ],
             "docker cp (to container)",
         )
 
         # Step 2: mongorestore — drop + replace
-        self._run([
-            "docker", "exec", self.container,
+        self._run(
+            [
+                "docker",
+                "exec",
+                self.container,
+                "mongorestore",
+                "--drop",
+                "-d",
+                self.db,
+                f"--archive={_TMP_PATH_IN_CONTAINER}",
+                "--gzip",
+            ],
             "mongorestore",
-            "--drop",
-            "-d", self.db,
-            f"--archive={_TMP_PATH_IN_CONTAINER}",
-            "--gzip",
-        ], "mongorestore")
+        )
 
         logger.info(f"Restore complete from snapshot '{snapshot_id}'")
 
@@ -258,15 +288,18 @@ class SnapshotStore:
 # CLI
 # ---------------------------------------------------------------------------
 
+
 def main():
     parser = argparse.ArgumentParser(description="MongoDB snapshot management")
     parser.add_argument("--container", default="deploy-mongo-1")
-    parser.add_argument("--db",        default="Dictionary")
-    parser.add_argument("--label",     default="", help="Label for new snapshot")
+    parser.add_argument("--db", default="Dictionary")
+    parser.add_argument("--label", default="", help="Label for new snapshot")
 
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--list",    action="store_true", help="List all snapshots")
-    group.add_argument("--restore", metavar="SNAPSHOT_ID", help="Restore a snapshot by ID")
+    group.add_argument("--list", action="store_true", help="List all snapshots")
+    group.add_argument(
+        "--restore", metavar="SNAPSHOT_ID", help="Restore a snapshot by ID"
+    )
 
     args = parser.parse_args()
     store = SnapshotStore(container=args.container, db=args.db)

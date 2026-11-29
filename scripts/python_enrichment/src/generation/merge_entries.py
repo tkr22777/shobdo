@@ -26,7 +26,7 @@ def discover_workers(workers_dir: str):
     paths = glob.glob(pattern)
     ids = []
     for p in paths:
-        dir_name = os.path.basename(os.path.dirname(p))   # worker_3
+        dir_name = os.path.basename(os.path.dirname(p))  # worker_3
         try:
             wid = int(dir_name.split("_")[1])
             ids.append(wid)
@@ -55,14 +55,27 @@ def main():
     parser.add_argument("--workers-dir", default="data/generation")
     parser.add_argument("--out", default="data/generated_entries.json")
     parser.add_argument("--discarded-out", default="data/discarded_words.json")
-    parser.add_argument("--input", default="data/missing_words_compact.json",
-                        help="Original input file (used for shard size calculation in --status)")
-    parser.add_argument("--total-workers", type=int, default=0,
-                        help="Expected total workers (0 = auto-detect from files)")
-    parser.add_argument("--status", action="store_true",
-                        help="Show per-worker progress and exit without merging")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Check imports and worker files only; skip writing merged output")
+    parser.add_argument(
+        "--input",
+        default="data/missing_words_compact.json",
+        help="Original input file (used for shard size calculation in --status)",
+    )
+    parser.add_argument(
+        "--total-workers",
+        type=int,
+        default=0,
+        help="Expected total workers (0 = auto-detect from files)",
+    )
+    parser.add_argument(
+        "--status",
+        action="store_true",
+        help="Show per-worker progress and exit without merging",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Check imports and worker files only; skip writing merged output",
+    )
     args = parser.parse_args()
 
     worker_ids = discover_workers(args.workers_dir)
@@ -79,7 +92,9 @@ def main():
     shard_sizes = load_input_shard_sizes(args.input, total_workers)
 
     # ── Status report ────────────────────────────────────────────────────────
-    logger.info(f"Found worker outputs: {worker_ids} (total_workers assumed: {total_workers})")
+    logger.info(
+        f"Found worker outputs: {worker_ids} (total_workers assumed: {total_workers})"
+    )
     logger.info("─" * 60)
 
     grand_valid = 0
@@ -95,9 +110,17 @@ def main():
         done = len(entries) + len(discarded)
         shard_size = shard_sizes.get(wid, "?")
         remaining = (shard_size - done) if isinstance(shard_size, int) else "?"
-        pct = f"{100*done/shard_size:.1f}%" if isinstance(shard_size, int) and shard_size > 0 else "?"
+        pct = (
+            f"{100 * done / shard_size:.1f}%"
+            if isinstance(shard_size, int) and shard_size > 0
+            else "?"
+        )
 
-        status = "✓ complete" if remaining == 0 else "  in progress" if done > 0 else "  not started"
+        status = (
+            "✓ complete"
+            if remaining == 0
+            else ("  in progress" if done > 0 else "  not started")
+        )
         logger.info(
             f"  W{wid}: {done}/{shard_size} done ({pct}) | "
             f"valid: {len(entries)} | discarded: {len(discarded)} | remaining: {remaining}  {status}"
@@ -109,7 +132,7 @@ def main():
         grand_discarded += len(discarded)
 
     grand_done = grand_valid + grand_discarded
-    grand_pct = f"{100*grand_done/grand_shard:.1f}%" if grand_shard > 0 else "?"
+    grand_pct = f"{100 * grand_done / grand_shard:.1f}%" if grand_shard > 0 else "?"
     logger.info("─" * 60)
     logger.info(
         f"  Total: {grand_done}/{grand_shard} done ({grand_pct}) | "
@@ -125,7 +148,9 @@ def main():
 
     if args.status or args.dry_run:
         if args.dry_run:
-            logger.info("[DRY RUN] Imports OK. Would merge workers into output files. No writes.")
+            logger.info(
+                "[DRY RUN] Imports OK. Would merge workers into output files. No writes."
+            )
         return
 
     if missing_workers:
@@ -152,7 +177,9 @@ def main():
 
         for word, entry_list in entries.items():
             if word in merged_entries:
-                logger.warning(f"Duplicate word '{word}' in W{wid} — keeping first occurrence")
+                logger.warning(
+                    f"Duplicate word '{word}' in W{wid} — keeping first occurrence"
+                )
                 duplicates += 1
             else:
                 merged_entries[word] = entry_list
@@ -167,9 +194,13 @@ def main():
     save_json(args.discarded_out, merged_discarded)
 
     logger.info(f"Merged — valid entries: {len(merged_entries)} → {args.out}")
-    logger.info(f"Merged — discarded words: {len(merged_discarded)} → {args.discarded_out}")
+    logger.info(
+        f"Merged — discarded words: {len(merged_discarded)} → {args.discarded_out}"
+    )
     if duplicates:
-        logger.warning(f"Duplicate words across workers: {duplicates} (first occurrence kept)")
+        logger.warning(
+            f"Duplicate words across workers: {duplicates} (first occurrence kept)"
+        )
 
 
 if __name__ == "__main__":

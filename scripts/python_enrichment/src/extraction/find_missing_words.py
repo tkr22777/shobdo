@@ -46,7 +46,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 # Bengali Unicode block: U+0980 – U+09FF
 _BENGALI_START = 0x0980
-_BENGALI_END   = 0x09FF
+_BENGALI_END = 0x09FF
 
 
 def has_bengali(text: str) -> bool:
@@ -110,12 +110,17 @@ def main():
         default="data/missing_words_compact.json",
         help="Compact output path (default: data/missing_words_compact.json)",
     )
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Check imports only; skip MongoDB connection and file writes")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Check imports only; skip MongoDB connection and file writes",
+    )
     args = parser.parse_args()
 
     if args.dry_run:
-        logger.info(f"[DRY RUN] Imports OK. Would load {args.refs}, connect to {args.mongo}/{args.db}, and write outputs. No reads or writes.")
+        logger.info(
+            f"[DRY RUN] Imports OK. Would load {args.refs}, connect to {args.mongo}/{args.db}, and write outputs. No reads or writes."
+        )
         return
 
     # --- load referenced words ---
@@ -132,9 +137,7 @@ def main():
 
     # --- diff ---
     missing = {
-        word: refs
-        for word, refs in referenced_words.items()
-        if word not in existing
+        word: refs for word, refs in referenced_words.items() if word not in existing
     }
     logger.info(
         f"Missing: {len(missing)} tokens "
