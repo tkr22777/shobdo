@@ -8,7 +8,12 @@ GitHub issues are the source of truth — this file is a human-readable summary.
 ## Active / In Progress
 
 ### [ ] Inflection data pipeline — #86
-All code is live (API + UI), but no words have inflection data yet.
+**Backend + UI inflection code was removed** to simplify the app (no words had inflection data).
+The last version with it is commit `225e19f`: `git show 225e19f:application/shobdo-app/app/word/WordLogic.java`
+(also `Inflection`/`InflectionIndex` objects, `PUT /words/:id/inflections`, the `InflectionIndex` lookup
+fallback in `GET /bn/word/:spelling`, and `client/react/src/components/InflectionSection.jsx`).
+`scripts/python_enrichment` `WordClient.add_inflections()` now has no endpoint to call.
+Before re-adding, see the API gaps: batch/partial writes, delete, auth on the write route.
 1. Run Gemini enrichment to generate `inflections.json` for ~107k words
 2. Write bulk upload script (doesn't exist yet)
 3. Upload to Atlas via `PUT /api/v1/words/:id/inflections`

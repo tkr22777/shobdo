@@ -26,9 +26,6 @@ public class Word extends MongoEntity implements APIEntity {
     //Easier to lookup/de-dupe following operations
     private HashMap<String, Meaning> meanings;
 
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    private List<Inflection> inflections;
-
     public void putMeaning(final Meaning meaning) {
         if (meaning == null || meaning.getId() == null) {
             throw new IllegalArgumentException("Meaning or MeaningId is null");
@@ -59,24 +56,10 @@ public class Word extends MongoEntity implements APIEntity {
         return getMeanings().get(meaningId);
     }
 
-    public void addInflection(final Inflection inflection) {
-        if (inflection == null || inflection.getSpelling() == null) {
-            throw new IllegalArgumentException("Inflection or its spelling is null");
-        }
-        if (inflections == null) {
-            inflections = new ArrayList<>();
-        }
-        inflections.add(inflection);
-    }
-
-    public void removeInflection(final String spelling) {
-        if (inflections != null) {
-            inflections.removeIf(i -> spelling.equals(i.getSpelling()));
-        }
-    }
-
     public static Word fromBsonDoc(final Document doc) {
         doc.remove("_id");
+        // Tolerate documents written while inflections existed; the field is no longer modelled.
+        doc.remove("inflections");
         return (Word) JsonUtil.jStringToObject(doc.toJson(), Word.class);
     }
 

@@ -30,8 +30,7 @@ public class AdminController extends Controller {
 
     public AdminController() {
         WordStoreMongoImpl wordStoreMongo = new WordStoreMongoImpl(
-            MongoStoreFactory.getWordCollection(),
-            MongoStoreFactory.getInflectionIndexCollection()
+            MongoStoreFactory.getWordCollection()
         );
         wordLogic = new WordLogic(wordStoreMongo, WordCache.getCache());
         userLogic = new UserLogic(new UserStoreMongoImpl(MongoStoreFactory.getUsersCollection()));
