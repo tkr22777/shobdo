@@ -8,7 +8,7 @@ Shobdo ("শব্দ", meaning "word" in Bangla) is a modern dictionary applica
 
 - `/application/shobdo-app`: Play Java backend API service
 - `/client/react`: Vite + React frontend (primary UI)
-- `/client`: Nginx configuration and legacy HTML frontend
+- `/client`: Nginx configuration
 - `/data`: Dictionary data files (MongoDB dump, 42k+ words)
 - `/deploy`: Docker Compose and environment configuration
 - `/scripts`: Utility scripts
