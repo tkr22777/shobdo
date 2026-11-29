@@ -22,6 +22,9 @@ POST    /api/v1/words                                    controllers.WordControl
 # 2. Get word of the day (date-seeded, same for all users):
 GET     /api/v1/words/daily                              controllers.WordController.getWordOfDay()
 
+# 2a. Count of ACTIVE words (must be before /:id to avoid being matched as id):
+GET     /api/v1/words/count                              controllers.WordController.getWordCount()
+
 # 2b. Get random word (must be before /:id to avoid being matched as id):
 GET     /api/v1/words/random                             controllers.WordController.getRandomWord()
 
