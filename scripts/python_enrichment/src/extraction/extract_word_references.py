@@ -35,7 +35,6 @@ import sys
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Dict, List
 
 from pymongo import MongoClient
 
@@ -53,7 +52,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 _STRIP = re.compile(r"[।,!?;:\"'()৷.\-–—০-৯0-9\[\]{}/<>@#$%^&*+=|\\`~]")
 
 
-def tokenize(text: str) -> List[str]:
+def tokenize(text: str) -> list[str]:
     """Return individual word tokens from a Bengali string.
 
     Strips punctuation and digits, splits on whitespace, and drops
@@ -85,13 +84,13 @@ class SourceRef:
 def extract_references(
     words_collection,
     limit: int = 0,
-) -> Dict[str, List[SourceRef]]:
+) -> dict[str, list[SourceRef]]:
     """Stream all active Word documents and build the referenced-words map.
 
     Returns:
         referenced_words: dict mapping each extracted token → list of SourceRef
     """
-    referenced_words: Dict[str, List[SourceRef]] = defaultdict(list)
+    referenced_words: dict[str, list[SourceRef]] = defaultdict(list)
     words_scanned = 0
 
     cursor = words_collection.find({"status": "ACTIVE"})
@@ -144,8 +143,10 @@ def extract_references(
         if words_scanned % 5000 == 0:
             logger.info(f"Scanned {words_scanned} words …")
 
-    logger.info(f"Done. Scanned {words_scanned} words, "
-                f"found {len(referenced_words)} unique referenced tokens.")
+    logger.info(
+        f"Done. Scanned {words_scanned} words, "
+        f"found {len(referenced_words)} unique referenced tokens."
+    )
     return referenced_words, words_scanned
 
 
@@ -155,7 +156,9 @@ def extract_references(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Extract word references from MongoDB.")
+    parser = argparse.ArgumentParser(
+        description="Extract word references from MongoDB."
+    )
     parser.add_argument(
         "--mongo",
         default="mongodb://localhost:27017",
@@ -175,12 +178,17 @@ def main():
         default=0,
         help="Limit number of words scanned (0 = all, useful for testing)",
     )
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Check imports only; skip MongoDB connection and file writes")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Check imports only; skip MongoDB connection and file writes",
+    )
     args = parser.parse_args()
 
     if args.dry_run:
-        logger.info(f"[DRY RUN] Imports OK. Would connect to {args.mongo}/{args.db} and write to {args.out}. No reads or writes.")
+        logger.info(
+            f"[DRY RUN] Imports OK. Would connect to {args.mongo}/{args.db} and write to {args.out}. No reads or writes."
+        )
         return
 
     logger.info(f"Connecting to {args.mongo} / {args.db} …")

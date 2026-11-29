@@ -102,7 +102,7 @@ class WordTransaction:
     # Context manager protocol
     # ------------------------------------------------------------------
 
-    def __enter__(self) -> "WordTransaction":
+    def __enter__(self) -> WordTransaction:
         try:
             if self.snapshot:
                 if self.pre_snapshot_id:
@@ -113,7 +113,9 @@ class WordTransaction:
                             f"Pre-snapshot '{self.pre_snapshot_id}' not found."
                         )
                     self._pre_snap = snap
-                    logger.info(f"[{self.label}] Using existing pre-snapshot: {snap['id']}")
+                    logger.info(
+                        f"[{self.label}] Using existing pre-snapshot: {snap['id']}"
+                    )
                 else:
                     self._pre_snap = self._store.create(label=f"{self.label}-pre")
                     logger.info(f"[{self.label}] Pre-snapshot: {self._pre_snap['id']}")
@@ -129,7 +131,9 @@ class WordTransaction:
             # ---- failure path ----
             logger.error(f"[{self.label}] Error during transaction: {exc_val}")
             if self.snapshot and self._pre_snap:
-                logger.info(f"[{self.label}] Restoring pre-snapshot '{self._pre_snap['id']}' ...")
+                logger.info(
+                    f"[{self.label}] Restoring pre-snapshot '{self._pre_snap['id']}' ..."
+                )
                 try:
                     self._store.restore(self._pre_snap["id"])
                     logger.info(f"[{self.label}] Restore complete.")
@@ -151,7 +155,9 @@ class WordTransaction:
                 logger.info(f"[{self.label}] Post-snapshot: {post_snap['id']}")
             except Exception as snap_err:
                 # Don't fail the whole transaction just because post-snapshot failed
-                logger.warning(f"[{self.label}] Post-snapshot failed (non-fatal): {snap_err}")
+                logger.warning(
+                    f"[{self.label}] Post-snapshot failed (non-fatal): {snap_err}"
+                )
 
         self.client.close()
         return False

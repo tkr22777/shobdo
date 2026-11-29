@@ -50,18 +50,25 @@ def upload_word(client: WordClient, word: str, entries: list):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Upload generated entries to Shobdo API")
+    parser = argparse.ArgumentParser(
+        description="Upload generated entries to Shobdo API"
+    )
     parser.add_argument("--input", default="data/generated_entries.json")
     parser.add_argument("--progress", default="data/upload_progress.json")
     parser.add_argument("--api-base", default="http://localhost:9000")
     parser.add_argument("--limit", type=int, default=0, help="0 = upload all")
     parser.add_argument("--threads", type=int, default=20)
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Check imports and input file only; skip all API calls and writes")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Check imports and input file only; skip all API calls and writes",
+    )
     args = parser.parse_args()
 
     if args.dry_run:
-        logger.info(f"[DRY RUN] Imports OK. Would upload words from {args.input} to {args.api_base}. No API calls or writes.")
+        logger.info(
+            f"[DRY RUN] Imports OK. Would upload words from {args.input} to {args.api_base}. No API calls or writes."
+        )
         return
 
     generated: dict = load_json(args.input, {})
@@ -71,11 +78,13 @@ def main():
 
     uploaded: list = load_json(args.progress, [])
     uploaded_set = set(uploaded)
-    logger.info(f"Loaded {len(generated)} words | already uploaded: {len(uploaded_set)}")
+    logger.info(
+        f"Loaded {len(generated)} words | already uploaded: {len(uploaded_set)}"
+    )
 
     words_to_upload = [w for w in generated if w not in uploaded_set]
     if args.limit > 0:
-        words_to_upload = words_to_upload[:args.limit]
+        words_to_upload = words_to_upload[: args.limit]
 
     total = len(words_to_upload)
     logger.info(f"Words to upload: {total} | threads: {args.threads}")
@@ -84,7 +93,10 @@ def main():
     done = 0
     errors = 0
 
-    with WordClient(args.api_base) as client, ThreadPoolExecutor(max_workers=args.threads) as executor:
+    with (
+        WordClient(args.api_base) as client,
+        ThreadPoolExecutor(max_workers=args.threads) as executor,
+    ):
         futures = {
             executor.submit(upload_word, client, w, generated[w]): w
             for w in words_to_upload
@@ -99,7 +111,9 @@ def main():
                     errors += 1
                 if done % SAVE_INTERVAL == 0:
                     save_json(args.progress, list(uploaded_set))
-                    logger.info(f"[{done}/{total}] uploaded: {len(uploaded_set)} | errors: {errors}")
+                    logger.info(
+                        f"[{done}/{total}] uploaded: {len(uploaded_set)} | errors: {errors}"
+                    )
 
     save_json(args.progress, list(uploaded_set))
     logger.info(f"Done — uploaded: {len(uploaded_set)} | errors: {errors}")

@@ -57,6 +57,7 @@ DEFAULT_TIMEOUT = 30
 # Exceptions
 # ---------------------------------------------------------------------------
 
+
 class WordClientError(Exception):
     """Base class for all WordClient errors."""
 
@@ -71,6 +72,7 @@ class WordConflictError(WordClientError):
 
 class WordAPIError(WordClientError):
     """Raised for unexpected non-2xx responses."""
+
     def __init__(self, method: str, url: str, status: int, body: str):
         super().__init__(f"{method} {url} → HTTP {status}: {body[:200]}")
         self.status = status
@@ -80,6 +82,7 @@ class WordAPIError(WordClientError):
 # Client
 # ---------------------------------------------------------------------------
 
+
 class WordClient:
     """
     CRUD client for the Shobdo REST API.
@@ -88,11 +91,15 @@ class WordClient:
     have the latest server state without a follow-up GET.
     """
 
-    def __init__(self, base_url: str = DEFAULT_BASE_URL, timeout: int = DEFAULT_TIMEOUT):
+    def __init__(
+        self, base_url: str = DEFAULT_BASE_URL, timeout: int = DEFAULT_TIMEOUT
+    ):
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self._session = requests.Session()
-        self._session.headers.update({"Content-Type": "application/json", "Accept": "application/json"})
+        self._session.headers.update(
+            {"Content-Type": "application/json", "Accept": "application/json"}
+        )
 
     # ------------------------------------------------------------------
     # Internal helpers
@@ -105,7 +112,9 @@ class WordClient:
         if resp.status_code == 404:
             raise WordNotFoundError(f"{method} {resp.url} → 404")
         if resp.status_code in (400, 409):
-            raise WordConflictError(f"{method} {resp.url} → {resp.status_code}: {resp.text[:200]}")
+            raise WordConflictError(
+                f"{method} {resp.url} → {resp.status_code}: {resp.text[:200]}"
+            )
         if not resp.ok:
             raise WordAPIError(method, resp.url, resp.status_code, resp.text)
 
@@ -155,12 +164,16 @@ class WordClient:
             return result
         return result.get("words", result.get("results", []))
 
-    def list_words(self, start_word_id: str | None = None, limit: int = 100) -> list[WordRecord]:
+    def list_words(
+        self, start_word_id: str | None = None, limit: int = 100
+    ) -> list[WordRecord]:
         """GET /api/v1/words — paginated listing."""
         params = {"limit": limit}
         if start_word_id:
             params["startWordId"] = start_word_id
-        resp = self._session.get(self._url("/api/v1/words"), params=params, timeout=self.timeout)
+        resp = self._session.get(
+            self._url("/api/v1/words"), params=params, timeout=self.timeout
+        )
         self._raise_for_status(resp, "GET")
         result = resp.json()
         if isinstance(result, list):
@@ -253,7 +266,9 @@ class WordClient:
     # Inflections
     # ------------------------------------------------------------------
 
-    def add_inflections(self, word_id: str, inflections: list[InflectionRecord]) -> WordRecord:
+    def add_inflections(
+        self, word_id: str, inflections: list[InflectionRecord]
+    ) -> WordRecord:
         """PUT /api/v1/words/:id/inflections — append inflections to a root word."""
         return self._put(f"/api/v1/words/{word_id}/inflections", inflections)
 
