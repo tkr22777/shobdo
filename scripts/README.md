@@ -9,7 +9,6 @@ Offline tooling for building and maintaining the Shobdo dictionary database. Not
 ```
 scripts/
 ├── python_enrichment/   — main data pipeline (see below)
-├── python_webscraping/  — one-off scraper for seeding raw word lists
 ├── hooks/               — git hooks (pre-commit)
 └── generate-sitemap.mjs — generates sitemap.xml from the live word list
 ```

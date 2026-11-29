@@ -17,9 +17,6 @@ client/react/node_modules/
 client/react/dist/
 client/react/.env*
 
-# Old vanilla HTML frontend — not used in combined image
-client/html/
-
 # Local dev / IDE
 .DS_Store
 **/.DS_Store
