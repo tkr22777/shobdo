@@ -26,9 +26,6 @@ Usage:
     client.add_synonym(word["id"], meaning_id, "সমার্থক")
     client.remove_synonym(word["id"], meaning_id, "সমার্থক")
 
-    # Inflections
-    client.add_inflections(word["id"], [{"spelling": "শব্দের", "type": "GENITIVE"}])
-
     # Search
     results = client.search("শব্দ")
 """
@@ -45,7 +42,7 @@ import urllib.parse
 import requests
 
 from src.logger import setup_logger
-from src.word_client.models import InflectionRecord, MeaningRecord, WordRecord
+from src.word_client.models import MeaningRecord, WordRecord
 
 logger = setup_logger("word_client")
 
@@ -149,9 +146,7 @@ class WordClient:
         """
         GET /api/v1/bn/word/:spelling
 
-        Returns the root word even when *spelling* is an inflection
-        (the response will include an ``inflectedFrom`` field in that case).
-        Raises WordNotFoundError if not found at all.
+        Raises WordNotFoundError if the word does not exist.
         """
         encoded = urllib.parse.quote(spelling, safe="")
         return self._get(f"/api/v1/bn/word/{encoded}")
@@ -261,16 +256,6 @@ class WordClient:
             f"/api/v1/words/{word_id}/meanings/{meaning_id}/antonym/remove",
             {"antonym": antonym},
         )
-
-    # ------------------------------------------------------------------
-    # Inflections
-    # ------------------------------------------------------------------
-
-    def add_inflections(
-        self, word_id: str, inflections: list[InflectionRecord]
-    ) -> WordRecord:
-        """PUT /api/v1/words/:id/inflections — append inflections to a root word."""
-        return self._put(f"/api/v1/words/{word_id}/inflections", inflections)
 
     # ------------------------------------------------------------------
     # Cleanup
