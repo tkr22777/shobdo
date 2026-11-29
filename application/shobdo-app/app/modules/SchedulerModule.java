@@ -61,8 +61,7 @@ public class SchedulerModule extends AbstractModule {
 
             final WordLogic wordLogic = new WordLogic(
                 new WordStoreMongoImpl(
-                    MongoStoreFactory.getWordCollection(),
-                    MongoStoreFactory.getInflectionIndexCollection()
+                    MongoStoreFactory.getWordCollection()
                 ),
                 WordCache.getCache()
             );

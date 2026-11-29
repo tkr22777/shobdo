@@ -1,7 +1,5 @@
 package word.stores;
 
-import word.objects.Inflection;
-import word.objects.InflectionIndex;
 import word.objects.Word;
 
 import java.util.ArrayList;
@@ -23,16 +21,10 @@ public interface WordStore {
 
      List<Word> getRandomWords(int count);
 
-     /* Inflections */
-     InflectionIndex findInflectionBySpelling(String spelling);
-     InflectionIndex createInflectionIndex(InflectionIndex entry);
-     void addInflectionsToWord(String wordId, List<Inflection> inflections);
-
      /** Number of ACTIVE (not soft-deleted) words. */
      long countActive();
 
      /* For test/admin purpose */
      long count();
      void deleteAll();
-     void deleteAllInflectionIndexEntries();
 }

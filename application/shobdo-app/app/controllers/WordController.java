@@ -17,8 +17,6 @@ import utilities.ShobdoLogger;
 import word.caches.WordCache;
 import word.WordLogic;
 import word.stores.WordStoreMongoImpl;
-import word.objects.Inflection;
-import word.objects.InflectionIndex;
 import word.objects.Meaning;
 import word.objects.Word;
 import java.util.ArrayList;
@@ -37,8 +35,7 @@ public class WordController extends Controller {
 
     public WordController() {
         WordStoreMongoImpl storeMongoDB = new WordStoreMongoImpl(
-            MongoStoreFactory.getWordCollection(),
-            MongoStoreFactory.getInflectionIndexCollection()
+            MongoStoreFactory.getWordCollection()
         );
         wordLogic = new WordLogic(storeMongoDB, WordCache.getCache());
         analyticsStore = new AnalyticsStore(MongoStoreFactory.getAnalyticsCollection());
@@ -197,8 +194,6 @@ public class WordController extends Controller {
     }
 
     //READ by lang + spelling: GET /api/v1/bn/word/<spelling>
-    // Falls back to InflectionIndex if the spelling is not a root word —
-    // returns the root word with an extra "inflectedFrom" field.
     public Result getWordByLangAndSpelling(final String lang, final String spelling) {
         return ControllerUtils.executeEndpoint("", "", "getWordByLangAndSpelling", new HashMap<>(),
             () -> {
@@ -212,16 +207,6 @@ public class WordController extends Controller {
                         .ip(realIp()).word(spelling).referrer(referrer()).status(200).build());
                     return ok(word.jsonNode());
                 } catch (EntityDoesNotExist e) {
-                    final InflectionIndex idx = wordLogic.findInflectionBySpelling(spelling);
-                    if (idx != null) {
-                        final Word rootWord = wordLogic.getWordById(idx.getRootId());
-                        final ObjectNode response = (ObjectNode) rootWord.jsonNode();
-                        response.put("inflectedFrom", spelling);
-                        analyticsStore.record(AnalyticsEvent.builder()
-                            .event(AnalyticsEvent.WORD_LOOKUP).ts(new java.util.Date())
-                            .ip(realIp()).word(spelling).referrer(referrer()).status(200).build());
-                        return ok(response);
-                    }
                     analyticsStore.record(AnalyticsEvent.builder()
                         .event(AnalyticsEvent.WORD_LOOKUP).ts(new java.util.Date())
                         .ip(realIp()).word(spelling).referrer(referrer()).status(404).build());
@@ -289,25 +274,6 @@ public class WordController extends Controller {
                         .map(w -> { java.util.Map<String,String> m = new java.util.LinkedHashMap<>(); m.put("id", w.getId()); m.put("spelling", w.getSpelling()); return m; })
                         .collect(java.util.stream.Collectors.toList())
                 ));
-            }
-        );
-    }
-
-    /* Inflection related API */
-    @BodyParser.Of(BodyParser.Json.class)
-    public Result addInflectionsToWord(final String wordId) {
-        return ControllerUtils.executeEndpoint("", "", "addInflectionsToWord", new HashMap<>(),
-            () -> {
-                final JsonNode body = request().body().asJson();
-                if (!body.isArray()) {
-                    return badRequest("Expected a JSON array of inflections");
-                }
-                final List<Inflection> inflections = new ArrayList<>();
-                for (final JsonNode node : body) {
-                    inflections.add((Inflection) JsonUtil.jNodeToObject(node, Inflection.class));
-                }
-                wordLogic.addInflectionsToWord(wordId, inflections);
-                return ok(wordLogic.getWordById(wordId).jsonNode());
             }
         );
     }
