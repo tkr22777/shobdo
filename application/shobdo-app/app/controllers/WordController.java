@@ -90,6 +90,13 @@ public class WordController extends Controller {
         );
     }
 
+    //READ word count (ACTIVE words only)
+    public Result getWordCount() {
+        return ControllerUtils.executeEndpoint("", "", "getWordCount", new HashMap<>(),
+            () -> ok(Json.toJson(java.util.Collections.singletonMap("count", wordLogic.activeWordCount())))
+        );
+    }
+
     //READ random
     public Result getRandomWord() {
         return ControllerUtils.executeEndpoint("", "", "getRandomWord", new HashMap<>(),

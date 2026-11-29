@@ -279,6 +279,11 @@ public class WordLogic {
         return new ArrayList<>();
     }
 
+    /** Number of ACTIVE words, i.e. what users can actually look up. */
+    public long activeWordCount() {
+        return wordStore.countActive();
+    }
+
     public long totalWordCount(){
         return wordStore.count();
     }

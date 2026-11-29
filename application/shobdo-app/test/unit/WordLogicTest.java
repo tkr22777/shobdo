@@ -326,4 +326,12 @@ public class WordLogicTest {
     public void findInflectionBySpelling_emptySpelling_throwsIAE() {
         wordLogic.findInflectionBySpelling("");
     }
+
+    @Test
+    public void activeWordCount_delegatesToStoreActiveCount() {
+        when(mockWordStore.countActive()).thenReturn(107908L);
+        assertEquals(107908L, wordLogic.activeWordCount());
+        verify(mockWordStore, times(1)).countActive();
+        verify(mockWordStore, never()).count();
+    }
 }

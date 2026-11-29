@@ -28,6 +28,9 @@ public interface WordStore {
      InflectionIndex createInflectionIndex(InflectionIndex entry);
      void addInflectionsToWord(String wordId, List<Inflection> inflections);
 
+     /** Number of ACTIVE (not soft-deleted) words. */
+     long countActive();
+
      /* For test/admin purpose */
      long count();
      void deleteAll();
