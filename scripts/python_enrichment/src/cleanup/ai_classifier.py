@@ -31,8 +31,8 @@ from __future__ import annotations
 
 from typing import TypedDict
 
-
 # ── Types ─────────────────────────────────────────────────────────────────────
+
 
 class WordInput(TypedDict):
     id: str
@@ -42,7 +42,7 @@ class WordInput(TypedDict):
 class ClassificationResult(TypedDict):
     id: str
     spelling: str
-    classification: str   # VALID_ROOT | LIKELY_INFLECTION | GARBAGE
+    classification: str  # VALID_ROOT | LIKELY_INFLECTION | GARBAGE
     reason: str
 
 
@@ -55,6 +55,7 @@ VALID_LABELS = {VALID_ROOT, LIKELY_INFLECTION, GARBAGE}
 
 
 # ── Public interface ───────────────────────────────────────────────────────────
+
 
 def classify_batch(words: list[WordInput]) -> list[ClassificationResult]:
     """
@@ -73,6 +74,7 @@ def classify_batch(words: list[WordInput]) -> list[ClassificationResult]:
 
 
 # ── Implementation (stub — replace with real AI call) ─────────────────────────
+
 
 def _call_ai(words: list[WordInput]) -> list[ClassificationResult]:
     """
@@ -119,8 +121,7 @@ def _build_prompt(words: list[WordInput]) -> str:
     Called by the real AI implementation (not the stub).
     """
     word_list = "\n".join(
-        f'{i + 1}. id={w["id"]} spelling={w["spelling"]}'
-        for i, w in enumerate(words)
+        f"{i + 1}. id={w['id']} spelling={w['spelling']}" for i, w in enumerate(words)
     )
     return f"""You are a Bangla linguistics expert. Classify each of the following
 Bangla words as exactly one of: VALID_ROOT, LIKELY_INFLECTION, or GARBAGE.

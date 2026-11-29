@@ -102,7 +102,9 @@ If the section is well-covered, return an empty suggested list.
 """
 
 
-def build_user_prompt(prefix: str, words: list[str], range_start: str, range_end: str) -> str:
+def build_user_prompt(
+    prefix: str, words: list[str], range_start: str, range_end: str
+) -> str:
     """Build the per-set user message from the prefix, word list, and lexicographic range."""
     word_list = ", ".join(f'"{w}"' for w in words)
     return (
@@ -117,8 +119,10 @@ def build_user_prompt(prefix: str, words: list[str], range_start: str, range_end
 
 # ── Gemini call ───────────────────────────────────────────────────────────────
 
-def query_set(set_index: int, prefix: str, words: list[str],
-              range_start: str, range_end: str) -> tuple[int, dict]:
+
+def query_set(
+    set_index: int, prefix: str, words: list[str], range_start: str, range_end: str
+) -> tuple[int, dict]:
     """Query Gemini for one prefix set. Returns (set_index, result_dict)."""
     model = genai.GenerativeModel(MODEL)
     generation_config = genai.types.GenerationConfig(
@@ -156,7 +160,9 @@ def query_set(set_index: int, prefix: str, words: list[str],
         logger.error(f"[Set #{set_index}] JSON parse error: {e} | raw: {raw[:150]}")
         return set_index, {"error": f"json_parse: {e}", "prefix": prefix}
 
-    suggested = list(dict.fromkeys(data.get("suggested", [])))  # deduplicate, preserve order
+    suggested = list(
+        dict.fromkeys(data.get("suggested", []))
+    )  # deduplicate, preserve order
     return set_index, {
         "prefix": prefix,
         "suggested": suggested,
@@ -166,6 +172,7 @@ def query_set(set_index: int, prefix: str, words: list[str],
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
+
 def main():
     parser = argparse.ArgumentParser(
         description="Query Gemini per prefix set to discover missing Bangla words"
@@ -173,24 +180,38 @@ def main():
     parser.add_argument("--sets-file", default="data/discovery/prefix_sets.json")
     parser.add_argument("--out", default="data/discovery/discovered_words.json")
     parser.add_argument("--progress", default="data/discovery/query_progress.json")
-    parser.add_argument("--limit", type=int, default=0,
-                        help="Max sets to query this run (0 = all)")
-    parser.add_argument("--threads", type=int, default=10,
-                        help="Parallel Gemini calls (default: 10)")
-    parser.add_argument("--preview-prompt", type=int, default=-1, metavar="SET_INDEX",
-                        help="Print the prompt for a set index and exit (no API call)")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Check imports and sets file only; skip Gemini calls and writes")
+    parser.add_argument(
+        "--limit", type=int, default=0, help="Max sets to query this run (0 = all)"
+    )
+    parser.add_argument(
+        "--threads", type=int, default=10, help="Parallel Gemini calls (default: 10)"
+    )
+    parser.add_argument(
+        "--preview-prompt",
+        type=int,
+        default=-1,
+        metavar="SET_INDEX",
+        help="Print the prompt for a set index and exit (no API call)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Check imports and sets file only; skip Gemini calls and writes",
+    )
     args = parser.parse_args()
 
     if args.dry_run:
-        logger.info(f"[DRY RUN] Imports OK. Would query Gemini ({MODEL}) across sets in {args.sets_file}. No API calls or writes.")
+        logger.info(
+            f"[DRY RUN] Imports OK. Would query Gemini ({MODEL}) across sets in {args.sets_file}. No API calls or writes."
+        )
         return
 
     # Load prefix sets
     sets_data = load_json(args.sets_file, None)
     if not sets_data:
-        logger.error(f"Could not load {args.sets_file}. Run generate_prefix_sets.py first.")
+        logger.error(
+            f"Could not load {args.sets_file}. Run generate_prefix_sets.py first."
+        )
         sys.exit(1)
     all_sets = sets_data["sets"]
 
@@ -206,7 +227,9 @@ def main():
         print("═" * 70)
         print(f"SYSTEM PROMPT:\n{SYSTEM_PROMPT}")
         print("═" * 70)
-        print(f"USER PROMPT (Set #{idx}):\n{build_user_prompt(s['prefix'], core, s['range_start'], s['range_end'])}")
+        print(
+            f"USER PROMPT (Set #{idx}):\n{build_user_prompt(s['prefix'], core, s['range_start'], s['range_end'])}"
+        )
         print("═" * 70)
         return
 
@@ -233,7 +256,7 @@ def main():
         logger.info("Nothing to do.")
         return
 
-    log_interval  = max(1, min(50, total // 10))
+    log_interval = max(1, min(50, total // 10))
     save_interval = max(10, min(100, total // 5))
 
     processed = 0
@@ -284,7 +307,10 @@ def main():
                 logger.info("Progress saved.")
 
     # Final save
-    save_json(args.out, {"meta": {"model": MODEL, "sets_queried": len(results)}, "results": results})
+    save_json(
+        args.out,
+        {"meta": {"model": MODEL, "sets_queried": len(results)}, "results": results},
+    )
     save_json(args.progress, list(completed_set))
 
     logger.info(

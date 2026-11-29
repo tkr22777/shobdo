@@ -60,10 +60,10 @@ REPO_ROOT = SCRIPT_DIR.parents[3]
 EXPORT_DIR = REPO_ROOT / "scripts" / "python_enrichment" / "data" / "export"
 
 _FOREIGN_SCRIPT_PREFIXES = (
-    "DEVANAGARI",   # Hindi
+    "DEVANAGARI",  # Hindi
     "ARABIC",
     "KANNADA",
-    "GURMUKHI",     # Punjabi
+    "GURMUKHI",  # Punjabi
     "TAMIL",
     "TELUGU",
     "MALAYALAM",
@@ -99,11 +99,13 @@ def foreign_chars(spelling: str) -> list[dict]:
             script = _script_of(ch)
             if script:
                 seen.add(ch)
-                result.append({
-                    "char": ch,
-                    "codepoint": f"U+{ord(ch):04X}",
-                    "script": script,
-                })
+                result.append(
+                    {
+                        "char": ch,
+                        "codepoint": f"U+{ord(ch):04X}",
+                        "script": script,
+                    }
+                )
     return result
 
 
@@ -127,23 +129,30 @@ def find_flagged(input_path: Path) -> list[dict]:
 def save_flagged(flagged: list[dict], input_path: Path, deleted: bool) -> Path:
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     out_path = EXPORT_DIR / f"foreign_script_words_{timestamp}.json"
-    save_json(out_path, {
-        "meta": {
-            "found_at": datetime.now().isoformat(timespec="seconds"),
-            "input_file": str(input_path),
-            "count": len(flagged),
-            "deleted": deleted,
+    save_json(
+        out_path,
+        {
+            "meta": {
+                "found_at": datetime.now().isoformat(timespec="seconds"),
+                "input_file": str(input_path),
+                "count": len(flagged),
+                "deleted": deleted,
+            },
+            "words": flagged,
         },
-        "words": flagged,
-    })
+    )
     logger.info(f"Saved {len(flagged)} flagged words → {out_path}")
     return out_path
 
 
-def delete_words(flagged: list[dict], mongo_uri: str, db_name: str, dry_run: bool) -> None:
+def delete_words(
+    flagged: list[dict], mongo_uri: str, db_name: str, dry_run: bool
+) -> None:
     """Permanently remove flagged words from MongoDB by their `id` field."""
     if dry_run:
-        logger.info(f"[DRY RUN] Would permanently delete {len(flagged)} words from {mongo_uri}/{db_name}")
+        logger.info(
+            f"[DRY RUN] Would permanently delete {len(flagged)} words from {mongo_uri}/{db_name}"
+        )
         for w in flagged:
             print(f"  would delete: {w['spelling']} ({w['id']})")
         return

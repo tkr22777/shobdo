@@ -72,23 +72,47 @@ def process_word(word: str, client: WordClient):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate missing dictionary entries via Gemini")
-    parser.add_argument("--input", default="data/missing_words_compact.json",
-                        help="Input compact missing-words file")
-    parser.add_argument("--run-dir", default=None,
-                        help="Output directory for this worker (default: data/generation/worker_{id})")
-    parser.add_argument("--worker-id", type=int, default=0,
-                        help="Index of this worker (0-based)")
-    parser.add_argument("--total-workers", type=int, default=1,
-                        help="Total number of parallel worker processes")
-    parser.add_argument("--api-base", default="http://localhost:9000",
-                        help="API base URL for root word lookup")
-    parser.add_argument("--limit", type=int, default=0,
-                        help="Max words to process this run (0 = all in shard)")
-    parser.add_argument("--threads", type=int, default=20,
-                        help="Gemini API threads per worker process")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Check imports and config only; skip Gemini calls and writes")
+    parser = argparse.ArgumentParser(
+        description="Generate missing dictionary entries via Gemini"
+    )
+    parser.add_argument(
+        "--input",
+        default="data/missing_words_compact.json",
+        help="Input compact missing-words file",
+    )
+    parser.add_argument(
+        "--run-dir",
+        default=None,
+        help="Output directory for this worker (default: data/generation/worker_{id})",
+    )
+    parser.add_argument(
+        "--worker-id", type=int, default=0, help="Index of this worker (0-based)"
+    )
+    parser.add_argument(
+        "--total-workers",
+        type=int,
+        default=1,
+        help="Total number of parallel worker processes",
+    )
+    parser.add_argument(
+        "--api-base",
+        default="http://localhost:9000",
+        help="API base URL for root word lookup",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=0,
+        help="Max words to process this run (0 = all in shard)",
+    )
+    parser.add_argument(
+        "--threads", type=int, default=20, help="Gemini API threads per worker process"
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Check imports and config only; skip Gemini calls and writes",
+    )
     args = parser.parse_args()
 
     wid = args.worker_id
@@ -101,10 +125,10 @@ def main():
     run_dir = Path(args.run_dir or f"data/generation/worker_{wid}")
     tag = f"[W{wid}/{n}]" if n > 1 else ""
 
-    entries_path    = run_dir / "entries.json"
-    discarded_path  = run_dir / "discarded.json"
+    entries_path = run_dir / "entries.json"
+    discarded_path = run_dir / "discarded.json"
     inflections_path = run_dir / "inflections.json"
-    meta_path       = run_dir / "meta.json"
+    meta_path = run_dir / "meta.json"
 
     # Load full input
     raw_input = load_json(Path(args.input), [])
@@ -113,13 +137,19 @@ def main():
 
     # Round-robin shard
     shard = all_words[wid::n]
-    logger.info(f"{tag} Shard: {len(shard)} words (indices {wid}::{n} of {len(all_words)} total)")
+    logger.info(
+        f"{tag} Shard: {len(shard)} words (indices {wid}::{n} of {len(all_words)} total)"
+    )
 
     # Load existing progress
-    generated: dict  = load_json(entries_path, {})
-    discarded: list  = load_json(discarded_path, [])
+    generated: dict = load_json(entries_path, {})
+    discarded: list = load_json(discarded_path, [])
     inflections: list = load_json(inflections_path, [])
-    already_done = set(generated.keys()) | {d["word"] for d in discarded} | {i["word"] for i in inflections}
+    already_done = (
+        set(generated.keys())
+        | {d["word"] for d in discarded}
+        | {i["word"] for i in inflections}
+    )
 
     if already_done:
         logger.info(
@@ -139,22 +169,29 @@ def main():
     )
 
     if args.dry_run:
-        logger.info(f"{tag} [DRY RUN] Imports OK. Would process {total} words via Gemini. No API calls or writes.")
+        logger.info(
+            f"{tag} [DRY RUN] Imports OK. Would process {total} words via Gemini. No API calls or writes."
+        )
         return
 
     if not words_to_process:
         logger.info(f"{tag} Nothing to do — shard complete.")
         return
 
-    log_interval  = max(1, min(100, total // 10))
+    log_interval = max(1, min(100, total // 10))
     save_interval = max(50, min(500, total // 5))
 
     started_at = datetime.now(timezone.utc).isoformat()
     processed = errors = 0
     valid_added = inflections_added = discarded_added = 0
 
-    with WordClient(args.api_base) as client, ThreadPoolExecutor(max_workers=args.threads) as executor:
-        futures = {executor.submit(process_word, w, client): w for w in words_to_process}
+    with (
+        WordClient(args.api_base) as client,
+        ThreadPoolExecutor(max_workers=args.threads) as executor,
+    ):
+        futures = {
+            executor.submit(process_word, w, client): w for w in words_to_process
+        }
 
         for future in as_completed(futures):
             word = futures[future]
@@ -174,13 +211,15 @@ def main():
             elif result.get("inflection"):
                 root = result.get("root", "")
                 root_found = result.get("_root_found", False)
-                inflections.append({
-                    "word": word,
-                    "root": root,
-                    "root_found_in_db": root_found,
-                    "root_id": result.get("_root_id"),
-                    "reason": result.get("reason", ""),
-                })
+                inflections.append(
+                    {
+                        "word": word,
+                        "root": root,
+                        "root_found_in_db": root_found,
+                        "root_id": result.get("_root_id"),
+                        "reason": result.get("reason", ""),
+                    }
+                )
                 inflections_added += 1
             else:
                 discarded.append({"word": word, "reason": result.get("reason", "")})
@@ -207,26 +246,31 @@ def main():
     save_json(inflections_path, inflections)
 
     # Load existing meta to append run history
-    meta = load_json(meta_path, {
-        "worker_id": wid,
-        "total_workers": n,
-        "input": args.input,
-        "api_base": args.api_base,
-        "model": GEMINI_MODEL,
-        "shard_size": len(shard),
-        "runs": [],
-    })
-    meta["runs"].append({
-        "started_at": started_at,
-        "finished_at": finished_at,
-        "limit": args.limit,
-        "threads": args.threads,
-        "processed": processed,
-        "valid_added": valid_added,
-        "inflections_added": inflections_added,
-        "discarded_added": discarded_added,
-        "errors": errors,
-    })
+    meta = load_json(
+        meta_path,
+        {
+            "worker_id": wid,
+            "total_workers": n,
+            "input": args.input,
+            "api_base": args.api_base,
+            "model": GEMINI_MODEL,
+            "shard_size": len(shard),
+            "runs": [],
+        },
+    )
+    meta["runs"].append(
+        {
+            "started_at": started_at,
+            "finished_at": finished_at,
+            "limit": args.limit,
+            "threads": args.threads,
+            "processed": processed,
+            "valid_added": valid_added,
+            "inflections_added": inflections_added,
+            "discarded_added": discarded_added,
+            "errors": errors,
+        }
+    )
     meta["totals"] = {
         "valid": len(generated),
         "inflections": len(inflections),

@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timedelta, timezone
-from typing import Optional
 
 from pymongo import ASCENDING, MongoClient
 from pymongo.collection import Collection
@@ -59,6 +58,7 @@ def ensure_indexes(col: Collection) -> None:
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _date_range(days: int) -> tuple[datetime, datetime]:
     now = datetime.now(timezone.utc)
     return now - timedelta(days=days), now
@@ -73,6 +73,7 @@ def _ts_filter(start: datetime, end: datetime) -> dict:
 # Queries
 # ---------------------------------------------------------------------------
 
+
 def unique_visitors(col: Collection, days: int = 30) -> list[dict]:
     """
     Unique IPs per day, partitioned by the { ts: 1 } index.
@@ -81,16 +82,20 @@ def unique_visitors(col: Collection, days: int = 30) -> list[dict]:
     start, end = _date_range(days)
     pipeline = [
         {"$match": _ts_filter(start, end)},
-        {"$group": {
-            "_id": {
-                "date": {"$dateToString": {"format": "%Y-%m-%d", "date": "$ts"}},
-                "ip":   "$ip",
+        {
+            "$group": {
+                "_id": {
+                    "date": {"$dateToString": {"format": "%Y-%m-%d", "date": "$ts"}},
+                    "ip": "$ip",
+                }
             }
-        }},
-        {"$group": {
-            "_id":            "$_id.date",
-            "unique_visitors": {"$sum": 1},
-        }},
+        },
+        {
+            "$group": {
+                "_id": "$_id.date",
+                "unique_visitors": {"$sum": 1},
+            }
+        },
         {"$sort": {"_id": -1}},
     ]
     return list(col.aggregate(pipeline))
@@ -104,13 +109,15 @@ def daily_event_volume(col: Collection, days: int = 30) -> list[dict]:
     start, end = _date_range(days)
     pipeline = [
         {"$match": _ts_filter(start, end)},
-        {"$group": {
-            "_id": {
-                "date":  {"$dateToString": {"format": "%Y-%m-%d", "date": "$ts"}},
-                "event": "$event",
-            },
-            "count": {"$sum": 1},
-        }},
+        {
+            "$group": {
+                "_id": {
+                    "date": {"$dateToString": {"format": "%Y-%m-%d", "date": "$ts"}},
+                    "event": "$event",
+                },
+                "count": {"$sum": 1},
+            }
+        },
         {"$sort": {"_id.date": -1, "_id.event": 1}},
     ]
     return list(col.aggregate(pipeline))
@@ -156,17 +163,22 @@ def referrer_breakdown(col: Collection, days: int = 30, limit: int = 20) -> list
     pipeline = [
         {"$match": {**_ts_filter(start, end), "referrer": {"$nin": [None, ""]}}},
         # Extract just the scheme+host as the "source"
-        {"$addFields": {
-            "source": {
-                "$let": {
-                    "vars": {"parts": {"$split": ["$referrer", "/"]}},
-                    "in":   {"$concat": [
-                        {"$arrayElemAt": ["$$parts", 0]}, "//",
-                        {"$arrayElemAt": ["$$parts", 2]},
-                    ]},
+        {
+            "$addFields": {
+                "source": {
+                    "$let": {
+                        "vars": {"parts": {"$split": ["$referrer", "/"]}},
+                        "in": {
+                            "$concat": [
+                                {"$arrayElemAt": ["$$parts", 0]},
+                                "//",
+                                {"$arrayElemAt": ["$$parts", 2]},
+                            ]
+                        },
+                    }
                 }
             }
-        }},
+        },
         {"$group": {"_id": "$source", "count": {"$sum": 1}}},
         {"$sort": {"count": -1}},
         {"$limit": limit},
@@ -208,8 +220,15 @@ def ip_activity(col: Collection, days: int = 7, limit: int = 20) -> list[dict]:
 # Printing
 # ---------------------------------------------------------------------------
 
-def _print_table(title: str, rows: list[dict], key_label: str, val_label: str,
-                 key_field: str = "_id", val_field: str = "count") -> None:
+
+def _print_table(
+    title: str,
+    rows: list[dict],
+    key_label: str,
+    val_label: str,
+    key_field: str = "_id",
+    val_field: str = "count",
+) -> None:
     print(f"\n{'━' * 56}")
     print(f"  {title}")
     print(f"{'━' * 56}")
@@ -226,20 +245,33 @@ def _print_table(title: str, rows: list[dict], key_label: str, val_label: str,
 # CLI
 # ---------------------------------------------------------------------------
 
-REPORTS = ["unique-visitors", "daily-volume", "top-words", "top-searches",
-           "referrers", "not-found", "ip-activity", "all"]
+REPORTS = [
+    "unique-visitors",
+    "daily-volume",
+    "top-words",
+    "top-searches",
+    "referrers",
+    "not-found",
+    "ip-activity",
+    "all",
+]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Shobdo analytics queries")
-    parser.add_argument("--mongo",   default="mongodb://localhost:27017",
-                        help="MongoDB URI (default: mongodb://localhost:27017)")
-    parser.add_argument("--db",      default="Dictionary")
-    parser.add_argument("--report",  choices=REPORTS, default="all")
-    parser.add_argument("--days",    type=int, default=30,
-                        help="Lookback window in days (default: 30)")
-    parser.add_argument("--limit",   type=int, default=20,
-                        help="Max rows for ranked lists (default: 20)")
+    parser.add_argument(
+        "--mongo",
+        default="mongodb://localhost:27017",
+        help="MongoDB URI (default: mongodb://localhost:27017)",
+    )
+    parser.add_argument("--db", default="Dictionary")
+    parser.add_argument("--report", choices=REPORTS, default="all")
+    parser.add_argument(
+        "--days", type=int, default=30, help="Lookback window in days (default: 30)"
+    )
+    parser.add_argument(
+        "--limit", type=int, default=20, help="Max rows for ranked lists (default: 20)"
+    )
     args = parser.parse_args()
 
     with MongoClient(args.mongo) as client:
@@ -252,13 +284,17 @@ def main() -> None:
             rows = unique_visitors(col, days=args.days)
             _print_table(
                 f"Unique visitors per day (last {args.days}d)",
-                rows, "Date", "unique IPs", val_field="unique_visitors"
+                rows,
+                "Date",
+                "unique IPs",
+                val_field="unique_visitors",
             )
 
         if run_all or args.report == "daily-volume":
             rows = daily_event_volume(col, days=args.days)
             # Pivot for display
             from collections import defaultdict
+
             by_date: dict[str, dict] = defaultdict(dict)
             for r in rows:
                 by_date[r["_id"]["date"]][r["_id"]["event"]] = r["count"]
@@ -274,35 +310,46 @@ def main() -> None:
             rows = top_words(col, days=args.days, limit=args.limit)
             _print_table(
                 f"Top {args.limit} looked-up words (last {args.days}d, found only)",
-                rows, "Word", "lookups"
+                rows,
+                "Word",
+                "lookups",
             )
 
         if run_all or args.report == "top-searches":
             rows = top_searches(col, days=args.days, limit=args.limit)
             _print_table(
                 f"Top {args.limit} search strings (last {args.days}d)",
-                rows, "Search string", "searches"
+                rows,
+                "Search string",
+                "searches",
             )
 
         if run_all or args.report == "referrers":
             rows = referrer_breakdown(col, days=args.days, limit=args.limit)
             _print_table(
                 f"Top {args.limit} referrers (last {args.days}d)",
-                rows, "Referrer", "requests"
+                rows,
+                "Referrer",
+                "requests",
             )
 
         if run_all or args.report == "not-found":
             rows = not_found_words(col, days=args.days, limit=args.limit)
             _print_table(
                 f"Top {args.limit} missing words — 404s (last {args.days}d)",
-                rows, "Word", "misses"
+                rows,
+                "Word",
+                "misses",
             )
 
         if run_all or args.report == "ip-activity":
             rows = ip_activity(col, days=args.days, limit=args.limit)
             _print_table(
                 f"Top {args.limit} most active IPs (last {args.days}d)",
-                rows, "IP", "requests", val_field="requests"
+                rows,
+                "IP",
+                "requests",
+                val_field="requests",
             )
 
 

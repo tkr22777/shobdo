@@ -49,13 +49,13 @@ from logger import logger
 sys.stdout.reconfigure(encoding="utf-8")
 
 _BANGLA_START = 0x0980
-_BANGLA_END   = 0x09FF
+_BANGLA_END = 0x09FF
 
 # Valid word-initial Bangla characters (vowels + consonants + special letters).
 # Excludes vowel marks (matras), digits, punctuation, and combining marks.
 _VALID_INITIALS = (
-    set(range(0x0985, 0x0995))   # অ–ঔ  (independent vowels)
-    | set(range(0x0995, 0x09BA)) # ক–হ  (consonants)
+    set(range(0x0985, 0x0995))  # অ–ঔ  (independent vowels)
+    | set(range(0x0995, 0x09BA))  # ক–হ  (consonants)
     | {0x09CE, 0x09DC, 0x09DD, 0x09DF}  # ৎ ড় ঢ় য়
 )
 
@@ -86,6 +86,7 @@ def load_words_from_file(path: str) -> list[str]:
 
 def load_words_from_db(mongo_uri: str, db_name: str) -> list[str]:
     from pymongo import MongoClient
+
     client = MongoClient(mongo_uri)
     col = client[db_name]["Words"]
     words = []
@@ -100,10 +101,7 @@ def load_words_from_db(mongo_uri: str, db_name: str) -> list[str]:
 def build_prefix_sets(words: list[str], set_size: int) -> list[dict]:
     """Sort, filter, group by first Bangla character, split, and apply continuity."""
     # Deduplicate, filter junk initials, sort (Bangla Unicode = Python default order)
-    filtered = sorted(set(
-        w for w in words
-        if w and first_bangla_char(w) is not None
-    ))
+    filtered = sorted(set(w for w in words if w and first_bangla_char(w) is not None))
     dropped = len(words) - len(filtered)
     if dropped:
         logger.info(f"Filtered out {dropped} words with invalid/non-Bangla initials.")
@@ -125,17 +123,19 @@ def build_prefix_sets(words: list[str], set_size: int) -> list[dict]:
     sets = []
     for i, chunk in enumerate(chunks):
         has_cont = i + 1 < len(chunks)
-        sets.append({
-            "index": i,
-            "prefix": first_bangla_char(chunk[0]),
-            "words": chunk + ([chunks[i + 1][0]] if has_cont else []),
-            "word_count": len(chunk),
-            "has_continuity_word": has_cont,
-            # Lexicographic bounds of the core words in this set (excludes continuity word).
-            # Use these to constrain LLM suggestions to this exact alphabetical slice.
-            "range_start": chunk[0],
-            "range_end": chunk[-1],
-        })
+        sets.append(
+            {
+                "index": i,
+                "prefix": first_bangla_char(chunk[0]),
+                "words": chunk + ([chunks[i + 1][0]] if has_cont else []),
+                "word_count": len(chunk),
+                "has_continuity_word": has_cont,
+                # Lexicographic bounds of the core words in this set (excludes continuity word).
+                # Use these to constrain LLM suggestions to this exact alphabetical slice.
+                "range_start": chunk[0],
+                "range_end": chunk[-1],
+            }
+        )
 
     return sets
 
@@ -144,7 +144,7 @@ def preview_sets(sets: list[dict], n: int):
     for s in sets[:n]:
         core = s["words"][:-1] if s["has_continuity_word"] else s["words"]
         cont = s["words"][-1] if s["has_continuity_word"] else None
-        print(f"\n{'─'*60}")
+        print(f"\n{'─' * 60}")
         print(f"Set #{s['index']}  prefix='{s['prefix']}'  words={s['word_count']}")
         print(f"  Core words ({len(core)}): {core}")
         if cont:
@@ -161,19 +161,30 @@ def main():
     parser.add_argument("--db", default="Dictionary")
     parser.add_argument("--set-size", type=int, default=75)
     parser.add_argument("--out", default="data/discovery/prefix_sets.json")
-    parser.add_argument("--preview", type=int, default=0,
-                        help="Print first N sets to stdout and exit without saving")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Check imports only; skip loading words and file writes")
+    parser.add_argument(
+        "--preview",
+        type=int,
+        default=0,
+        help="Print first N sets to stdout and exit without saving",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Check imports only; skip loading words and file writes",
+    )
     args = parser.parse_args()
 
     if args.dry_run:
-        logger.info(f"[DRY RUN] Imports OK. Would load words from {args.source} and write sets to {args.out}. No reads or writes.")
+        logger.info(
+            f"[DRY RUN] Imports OK. Would load words from {args.source} and write sets to {args.out}. No reads or writes."
+        )
         return
 
-    words = (load_words_from_db(args.mongo, args.db)
-             if args.source == "db"
-             else load_words_from_file(args.words_file))
+    words = (
+        load_words_from_db(args.mongo, args.db)
+        if args.source == "db"
+        else load_words_from_file(args.words_file)
+    )
     logger.info(f"Loaded {len(words)} words from {args.source}.")
 
     sets = build_prefix_sets(words, args.set_size)
@@ -199,11 +210,14 @@ def main():
     logger.info(f"Saved to {args.out}.")
 
     from collections import Counter
+
     prefix_counts = Counter(s["prefix"] for s in sets)
     logger.info("Sets per prefix:")
     for ch in sorted(prefix_counts, key=ord):
-        logger.info(f"  {ch}: {prefix_counts[ch]} set(s) "
-                    f"({sum(s['word_count'] for s in sets if s['prefix']==ch)} words)")
+        logger.info(
+            f"  {ch}: {prefix_counts[ch]} set(s) "
+            f"({sum(s['word_count'] for s in sets if s['prefix'] == ch)} words)"
+        )
 
 
 if __name__ == "__main__":

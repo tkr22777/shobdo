@@ -52,10 +52,11 @@ REPO_ROOT = SCRIPT_DIR.parents[3]
 CLEANUP_DATA_DIR = REPO_ROOT / "scripts" / "python_enrichment" / "data" / "cleanup"
 RESULTS_BASE_DIR = CLEANUP_DATA_DIR / "results"
 
-SAVE_INTERVAL = 5   # save progress every N batches
+SAVE_INTERVAL = 5  # save progress every N batches
 
 
 # ── MongoDB helpers ────────────────────────────────────────────────────────────
+
 
 def load_words(mongo_uri: str, db_name: str) -> list[dict]:
     """Fetch all ACTIVE words (id + spelling only) from MongoDB."""
@@ -73,6 +74,7 @@ def load_words(mongo_uri: str, db_name: str) -> list[dict]:
 
 
 # ── Progress persistence ───────────────────────────────────────────────────────
+
 
 def load_progress(run_dir: Path) -> tuple[list[ClassificationResult], set[str]]:
     """Load existing results and done-IDs from a previous run."""
@@ -114,6 +116,7 @@ def save_meta(run_dir: Path, meta: dict) -> None:
 
 # ── Main processing loop ───────────────────────────────────────────────────────
 
+
 def run(
     mongo_uri: str,
     db_name: str,
@@ -134,8 +137,7 @@ def run(
 
     total = len(remaining)
     logger.info(
-        f"Words to classify: {total:,} "
-        f"(skipping {len(done_ids):,} already done)"
+        f"Words to classify: {total:,} (skipping {len(done_ids):,} already done)"
     )
 
     if dry_run:
@@ -164,7 +166,9 @@ def run(
 
     batches_since_save = 0
 
-    def process_batch(batch_index: int, batch: list[dict]) -> list[ClassificationResult]:
+    def process_batch(
+        batch_index: int, batch: list[dict]
+    ) -> list[ClassificationResult]:
         batch_results = classify_batch(batch)
         logger.info(
             f"Batch {batch_index + 1}/{len(batches)}: "
@@ -209,6 +213,7 @@ def run(
 
 def _log_summary(results: list[ClassificationResult]) -> None:
     from collections import Counter
+
     counts = Counter(r["classification"] for r in results)
     logger.info(
         f"Classification summary — "
@@ -219,6 +224,7 @@ def _log_summary(results: list[ClassificationResult]) -> None:
 
 
 # ── CLI ────────────────────────────────────────────────────────────────────────
+
 
 def main():
     parser = argparse.ArgumentParser(

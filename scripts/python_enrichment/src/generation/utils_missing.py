@@ -4,6 +4,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import google.generativeai as genai
+
 from config import settings
 from logger import logger
 
