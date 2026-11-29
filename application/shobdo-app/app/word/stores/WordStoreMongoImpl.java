@@ -121,6 +121,11 @@ public class WordStoreMongoImpl implements WordStore {
     }
 
     @Override
+    public long countActive() {
+        return wordCollection.countDocuments(Word.getActiveObjectQuery());
+    }
+
+    @Override
     public long count() {
         //TODO implement/verify
         return wordCollection.countDocuments();
