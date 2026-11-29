@@ -1,10 +1,7 @@
 """
 export_root_words.py — Export all root words from MongoDB to a JSON file.
 
-A "root word" is an ACTIVE word in the Words collection that does not appear
-in the InflectionIndex collection (i.e. it is not an inflected form of another
-word).  When no inflection data has been loaded yet the two sets are identical,
-so this script is safe to run at any time.
+A "root word" is any ACTIVE word in the Words collection.
 
 Output file: data/export/root_words_<YYYY-MM-DD_HH-MM-SS>.json
 
@@ -59,22 +56,9 @@ EXPORT_DIR = REPO_ROOT / "scripts" / "python_enrichment" / "data" / "export"
 
 
 def fetch_root_words(mongo_uri: str, db_name: str, limit: int = 0) -> list[dict]:
-    """
-    Return all ACTIVE words that are not recorded as inflections.
-
-    Uses the InflectionIndex collection to exclude known inflected forms.
-    When that collection is empty (no inflection data loaded yet) every
-    ACTIVE word is returned.
-    """
+    """Return all ACTIVE words."""
     with MongoClient(mongo_uri) as client:
         db = client[db_name]
-
-        # Collect all spellings that are inflections (fast O(n) set build)
-        inflection_spellings: set[str] = {
-            doc["spelling"]
-            for doc in db["InflectionIndex"].find({}, {"spelling": 1, "_id": 0})
-        }
-        logger.info(f"InflectionIndex entries: {len(inflection_spellings):,}")
 
         cursor = db["Words"].find(
             {"status": "ACTIVE"},
@@ -83,8 +67,7 @@ def fetch_root_words(mongo_uri: str, db_name: str, limit: int = 0) -> list[dict]
 
         words: list[dict] = []
         for doc in cursor:
-            if doc["spelling"] not in inflection_spellings:
-                words.append({"id": doc["id"], "spelling": doc["spelling"]})
+            words.append({"id": doc["id"], "spelling": doc["spelling"]})
             if limit > 0 and len(words) >= limit:
                 break
 

@@ -38,7 +38,7 @@ The core pipeline for populating the dictionary. Run from this directory with `p
 | Operation | How |
 |-----------|-----|
 | Bulk reads (scan 107k words) | pymongo directly — far cheaper than 1k+ paginated API calls |
-| Individual lookups | `WordClient` — handles inflection fallback transparently |
+| Individual lookups | `WordClient` |
 | All writes (create / update / delete) | `WordClient` via REST API — enforces validation and cache invalidation |
 
 ### Pipeline stages
