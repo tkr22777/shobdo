@@ -1,0 +1,47 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Shobdo is a Bangla dictionary web app (~42k words). Three parts: a Play Java REST API, a Vite + React frontend, and offline Python data-enrichment scripts. See `Readme.md` for setup, the admin bootstrap, and the contribution-request API tables. `BACKLOG.md` is a summary of planned work (GitHub issues are the source of truth).
+
+## Commands
+
+Run from the repo root unless noted.
+
+```bash
+cp deploy/local.env.template deploy/local.env   # once; set SHOBDO_GOOGLE_CLIENT_ID
+make install-hooks                              # pre-commit hook: runs `sbt test` when backend files are staged
+(cd application/shobdo-app && make build-docker-image-from-source)  # rebuild backend image after backend changes
+make start-docker-compose      # generates client/react/.env.local, sitemap, vite build, then mongo + backend + nginx at http://localhost:32779
+make stop-docker-compose
+make start-docker-compose-combined   # single-image variant (deploy/Dockerfile, supervisord + nginx_combined.conf)
+```
+
+Backend (`application/shobdo-app`, Java 8, sbt):
+```bash
+make test                       # starts a mongo container (recreates it!) then `sbt test`
+sbt test                        # needs mongo reachable; test config in test/resources/application.conf
+sbt "testOnly unit.WordLogicTest"
+sbt "testOnly integration.WordControllerTests -- -t <name>"   # adjust to the JUnit runner in use
+make run                        # mongo container + `sbt clean run` (port 9000)
+```
+
+Frontend (`client/react`): `npm run dev` (Vite dev server), `npm run build`. There is no lint or test setup.
+
+Python scripts (`scripts/python_enrichment`): `poetry install`, then `poetry run python src/<module>/<script>.py`. Format/lint with black, isort, ruff (pre-commit config included). See `scripts/README.md` for the data access policy.
+
+## Architecture
+
+**Backend layering** (`application/shobdo-app/app/`): feature packages (`word`, `user`, `like`, `request`, `analytics`) each follow `controllers/*Controller` → `*Logic` → `stores/*Store` interface → `*StoreMongoImpl`, with domain objects under `objects/`. Routes are all in `conf/routes`. Order matters there: e.g. `/words/random` and `/requests/mine` must precede the `/:id` routes.
+
+**Notable behaviors:**
+- Auth: Google ID token is verified by the backend, then identity and role are stored in Play's signed-cookie session (`userId`, `userRole`, etc.). There is no server-side session store, so logout can't revoke sessions. Role checks read `userRole` from the session (`ControllerUtils`). Roles: USER < REVIEWER < ADMIN < OWNER.
+- Contribution flow: user suggestions are stored as `UserRequest` documents with the request body verbatim, and approval replays them against `WordLogic`. On approval the status is set to `DELETED` (it means "merged/closed"). There is no reject endpoint.
+- Words are looked up by spelling via `POST` bodies because Bengali characters break route paths (`/words/postget`, `/words/search`).
+- `WordLogic` uses Guava `Striped` locks for per-word writes and `RandomWordPool` for random and word-of-day picks. The Redis `WordCache` exists but is disabled (the Makefile and compose redis blocks are commented out).
+- `SchedulerModule` runs periodic Akka tasks. Analytics events are written fire-and-forget to a MongoDB `Analytics` collection (90-day TTL index).
+- `WordController.wordOgPage` serves OG preview HTML to link-preview bots for `/bn/word/:spelling`.
+
+**Frontend:** `client/react/src` is the primary UI (state in `context/AuthContext` and `LikeContext`, API calls via `api.js`, Bengali phonetic input via `lib/ridmik.js`). `client/html` is a legacy frontend, and `client/html/public/designs/` holds static design explorations; neither is the live UI. nginx (`client/nginx*.conf`) proxies `/api` to the backend and serves `client/react/dist`. The Google client ID reaches the frontend only through `deploy/local.env` → `make generate-react-env` → `client/react/.env.local`.
+
+**Data/scripts:** `data/mongodump` is restored automatically on first Mongo startup. `scripts/generate-sitemap.mjs` builds the sitemap from the BSON dump during `build-react`. The Python pipeline (`word_client/` writes only via the REST API; `store/` offers snapshot and rollback) uses Gemini to find missing words, generate entries, and classify words.
