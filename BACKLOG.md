@@ -31,14 +31,17 @@ All backend + frontend plumbing is done. Just needs real credentials:
 Redesigned: ranges are now contiguous and gap-free (NFC + code-point order, each range ends where
 the next begins, set size 150, local dataset only). Model `gemini-3.5-flash-lite` (3.8-flash was
 overloaded; 2.5 models are gone). Each range's missing words go to their own file; `--combine` merges them.
-**Full run not done yet** — next: data cleaning (see the Unicode-duplicates entry below), then
+**Full run not done yet** — next: data cleaning (#140, deferred), then
 `--preview` the ranges, try 1–2 ranges, check the prompt doesn't pad, then the full run (~700 ranges).
 Open: should phrases (~20% of entries are multi-word) be suggested, or single words only?
 
-### [ ] Data bug: Unicode-form duplicates in Words
-~2,100 words exist twice, stored as precomposed ড় ঢ় য় (U+09DC/09DD/09DF) vs base letter + nukta
-(e.g. ছাড়া, পড়া, দেওয়া). Found by NFC-normalising the seed (107,908 → 105,772 unique).
-Plan: fix on the LOCAL dataset first, then decide how to apply to production.
+### [ ] Data bug: Unicode-form duplicates in Words — #140
+Deferred. 2,113 words are stored in more than one Unicode form of ড় ঢ় য় (2,136 extra entries; 107,908 → 105,772
+after NFC). They are **not copies** — 1,739 of 2,090 pairs have completely different meanings — so the fix is a
+merge (union of meanings), not a delete. The site's keyboard types the precomposed form and the backend matches
+exactly, so users see only the entry matching their keyboard. Also 8,487 non-NFC spellings overall.
+Plan: fix on the LOCAL dataset first (+ backend NFC normalisation on lookup/search/create), then production.
+Full analysis, numbers and open decisions are in #140. Do this before the full word-discovery run (#87).
 
 ---
 
