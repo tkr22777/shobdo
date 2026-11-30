@@ -21,6 +21,7 @@ black = "^26.3.1"
 isort = ">=5.13.2,<10.0.0"
 ruff = ">=0.3,<0.18"
 pre-commit = ">=3.6,<5.0"
+pytest = "^9.2.0"
 
 [tool.black]
 line-length = 88
@@ -45,3 +46,7 @@ ignore = ["E501"]
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

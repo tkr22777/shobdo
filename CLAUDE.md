@@ -28,7 +28,7 @@ make run                        # mongo container + `sbt clean run` (port 9000)
 
 Frontend (`client/react`): `npm run dev` (Vite dev server), `npm run build`. There is no lint or test setup.
 
-Python scripts (`scripts/python_enrichment`): `poetry install`, then `poetry run python src/<module>/<script>.py`. Format/lint with black, isort, ruff (pre-commit config included). See `scripts/README.md` for the data access policy.
+Python scripts (`scripts/python_enrichment`): `poetry install`, then `poetry run python src/<module>/<script>.py`. Tests: `poetry run pytest` (offline; covers `src/discovery`). Format/lint with black, isort, ruff (pre-commit config included). See `scripts/README.md` for the data access policy.
 
 ## Architecture
 
