@@ -45,7 +45,12 @@ ends 2026-11-30 ($4/$20 after). Timeout raised to 180 s. **First full run done (
 did 1190-2115 (4,381 new words, 4.9/range, 111 empty) — about 5x fewer, so the last ~44% of the dictionary is thinly
 covered; redo with Argon if wanted (needs a --redo flag: a range counts as done once any model has a file).
 Outputs: data/discovery/missing/<layout>/<model>/range_NNNN.json (+ raw/), combined 32,216 words in
-discovered_words.json. **Verification pass done** (Argon with a different prompt, 200 words/call, hidden controls; nothing removed —
+discovered_words.json. **Flash-lite part redone with Argon (2026-11-30)**: flash-lite's 926 ranges were archived (data/discovery/archive/, not deleted)
+and rerun with Argon: 22,451 words (24.2/range, 5.1x flash-lite's 4,381). Argon re-found 50% of the flash words the verifier
+called 'real' but only 1% of those it called 'invented' — independent support for the verdicts. All 2,116 ranges are now
+Argon: 50,285 candidate words / 54,267 entries in discovered_words.json (+48% on the 105,772-word dictionary). The
+22,451 new-part words are NOT verified yet (candidates.json/verify results still describe the earlier 27,835).
+**Verification pass done** (Argon with a different prompt, 200 words/call, hidden controls; nothing removed —
 data/discovery/verify/<model>/, candidates in candidates.json). Checker reliability: it rejects 99% of corrupted fake
 words but calls only 51% of REAL dictionary entries 'real' (the rest: inflected 21%, not_idiom 16%, misspelling 6%,
 invented 4%), so ~11% of genuine entries get flagged bad. Argon candidates: real 82% (71% high confidence), invented
