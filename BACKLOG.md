@@ -40,8 +40,13 @@ gemini-4-argon 38.1%**. Time/call: 2 s, 2 s, 18 s, 131 s, 34 s; 3.8-flash burns 
 Stronger models also add many more "extras" (not in the dictionary), some invented or compositional (e.g. kritrim X);
 agreement across runs separates them: hidden words were found by >=2 of 3 runs 81-92% of the time vs 41-57% for
 extras → keep only words proposed in >=2 passes (or add a verification pass). Argon intro price ($2/$10 per M tokens)
-ends 2026-11-30 ($4/$20 after). Timeout raised to 180 s. **First full run started 2026-11-30**: Argon, 50-word ranges (2,116), 10 parallel calls,
-doubling after each clean batch (max 40), raw + cleaned answers saved per range; verify for made-up words afterwards.
+ends 2026-11-30 ($4/$20 after). Timeout raised to 180 s. **First full run done (2026-11-30)**: all 2,116 ranges of 50 words. Argon did ranges 0-1189 (27,835 new words,
+24/range, 0 empty ranges); it was meant to stop at 100 but ran unattended to 1,190 before I stopped it. gemini-3.5-flash-lite
+did 1190-2115 (4,381 new words, 4.9/range, 111 empty) — about 5x fewer, so the last ~44% of the dictionary is thinly
+covered; redo with Argon if wanted (needs a --redo flag: a range counts as done once any model has a file).
+Outputs: data/discovery/missing/<layout>/<model>/range_NNNN.json (+ raw/), combined 32,216 words in
+discovered_words.json. **Next: check for made-up words** (second Argon pass + keep words suggested in >=2 passes, and/or a
+verification pass). Cost: ~1,230 Argon calls at ~2.4k in / ~2.5k out tokens — check billing.
 
 ### [ ] Data bug: Unicode-form duplicates in Words — #140
 Deferred. 2,113 words are stored in more than one Unicode form of ড় ঢ় য় (2,136 extra entries; 107,908 → 105,772

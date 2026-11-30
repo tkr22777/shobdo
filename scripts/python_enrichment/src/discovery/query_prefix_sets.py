@@ -14,11 +14,12 @@ Run from scripts/python_enrichment/:
   batch (up to --max-threads, 40), a batch with failures halves it.
     poetry run python src/discovery/query_prefix_sets.py --combine            # merge, no API call
 
-Per-range files: data/discovery/missing/<layout-id>/range_0007.json  ->  [entry, ...]
-  raw/range_0007.json holds the model's answer exactly as returned (before cleaning).
+Per-range files: data/discovery/missing/<layout-id>/<model>/range_0007.json  ->  [entry, ...]
+  raw/range_0007.json (next to it) holds the model's answer exactly as returned.
+  Each model writes to its own folder (set it with GEMINI_MODEL); a range counts as done
+  once any model has a file for it, so switching models continues where the last one stopped.
   <layout-id> is a fingerprint of the range boundaries, so a different layout gets a
-  fresh folder. A range with a file is done (resume); a failed range has no file and
-  is retried next run. An empty array means "queried, nothing missing".
+  fresh folder. A failed range has no file and is retried next run. An empty array means "queried, nothing missing".
 Combined file:   data/discovery/discovered_words.json  ->  {word: [entry, ...]}, sorted by word
                  (the format upload_missing_entries.py reads)
 """
@@ -31,6 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from config import settings  # noqa: E402
 from discovery.prompt import SYSTEM_PROMPT, build_user_prompt  # noqa: E402
 from discovery.ranges import (  # noqa: E402
     boundaries_fingerprint,
@@ -98,11 +100,12 @@ def main():
         return
 
     layout_id = boundaries_fingerprint([s["range_start"] for s in sets])
-    out_dir = Path(args.out_dir) / layout_id
+    layout_dir = Path(args.out_dir) / layout_id
+    out_dir = layout_dir / settings.GEMINI_MODEL  # one folder per model
     raw_dir = out_dir / "raw"
 
     if args.combine:
-        files = sorted(out_dir.glob("range_*.json"))
+        files = sorted(layout_dir.glob("*/range_*.json"))  # every model's files
         merged = merge_entries([load_json(f, []) for f in files])
         save_json(args.combined, merged)
         logger.info(
@@ -114,7 +117,11 @@ def main():
         return out_dir / f"range_{index:04d}.json"
 
     existing = {w for s in sets for w in s["words"]}
-    todo = [s for s in sets if not range_file(s["index"]).exists()]
+
+    def is_done(index: int) -> bool:  # covered by any model
+        return any(layout_dir.glob(f"*/range_{index:04d}.json"))
+
+    todo = [s for s in sets if not is_done(s["index"])]
     todo = todo[: args.limit] if args.limit else todo
     logger.info(
         f"{len(todo)} ranges to query ({len(sets) - len(todo)} done) -> {out_dir}"

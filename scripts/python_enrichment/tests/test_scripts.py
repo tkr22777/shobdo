@@ -48,7 +48,7 @@ def query(tmp_path, monkeypatch, sets_file, *extra):
 
 def range_files(tmp_path):
     """{file name: content} for every per-range file, whatever the layout folder is."""
-    files = sorted((tmp_path / "missing").glob("*/range_*.json"))
+    files = sorted((tmp_path / "missing").glob("*/*/range_*.json"))
     return {f.name: json.loads(f.read_text(encoding="utf-8")) for f in files}
 
 
@@ -137,7 +137,7 @@ def test_a_different_layout_never_reuses_old_files(tmp_path, monkeypatch):
     query(tmp_path, monkeypatch, generate(tmp_path, monkeypatch, size=3))
     folders = [d for d in (tmp_path / "missing").iterdir() if d.is_dir()]
     assert len(folders) == 2
-    assert sorted(len(list(d.glob("range_*.json"))) for d in folders) == [2, 3]
+    assert sorted(len(list(d.glob("*/range_*.json"))) for d in folders) == [2, 3]
 
 
 def test_combine_gives_word_to_entries_map_in_upload_format(tmp_path, monkeypatch):
@@ -203,7 +203,7 @@ def test_the_raw_answer_is_saved_next_to_the_cleaned_one(tmp_path, monkeypatch):
     )
     query(tmp_path, monkeypatch, sets_file)
 
-    raw_files = sorted((tmp_path / "missing").glob("*/raw/range_*.json"))
+    raw_files = sorted((tmp_path / "missing").glob("*/*/raw/range_*.json"))
     assert [f.name for f in raw_files] == [
         "range_0000.json",
         "range_0001.json",
@@ -229,3 +229,36 @@ def test_the_ramp_up_runs_every_range_exactly_once(tmp_path, monkeypatch):
         range(30)
     )  # batches of 1, 2, 4, 8, ... cover everything once
     assert len(range_files(tmp_path)) == 30
+
+
+def test_each_model_writes_to_its_own_folder_and_done_ranges_are_skipped_by_any_model(
+    tmp_path, monkeypatch
+):
+    sets_file = generate(tmp_path, monkeypatch)
+    asked = []
+
+    def record(client, s):
+        asked.append(s["index"])
+        return s["index"], [entry(f"নতুন{s['index']}")]
+
+    monkeypatch.setattr(query_prefix_sets, "query_set", record)
+
+    monkeypatch.setattr(query_prefix_sets.settings, "GEMINI_MODEL", "model-a")
+    query(tmp_path, monkeypatch, sets_file, "--limit", "2")
+    assert sorted(asked) == [0, 1]
+
+    asked.clear()
+    monkeypatch.setattr(query_prefix_sets.settings, "GEMINI_MODEL", "model-b")
+    query(tmp_path, monkeypatch, sets_file)
+    assert asked == [2]  # ranges 0 and 1 were done by model-a
+
+    folders = sorted(p.name for p in (tmp_path / "missing").glob("*/*") if p.is_dir())
+    assert folders == ["model-a", "model-b"]
+
+    combined = tmp_path / "all.json"  # --combine merges every model's files
+    query(tmp_path, monkeypatch, sets_file, "--combine", "--combined", str(combined))
+    assert list(json.loads(combined.read_text(encoding="utf-8"))) == [
+        "নতুন0",
+        "নতুন1",
+        "নতুন2",
+    ]
