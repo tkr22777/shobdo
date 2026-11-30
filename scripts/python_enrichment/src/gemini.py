@@ -18,11 +18,17 @@ _HARM_CATEGORIES = [
 
 
 def make_client() -> genai.Client:
-    """Fail fast: 30s per request, 2 attempts (the SDK default can stall for minutes)."""
+    """30s per request; quota/overload errors (429/5xx) are retried with backoff."""
     return genai.Client(
         api_key=settings.GEMINI_API_KEY,
         http_options=types.HttpOptions(
-            timeout=30_000, retry_options=types.HttpRetryOptions(attempts=2)
+            timeout=30_000,
+            retry_options=types.HttpRetryOptions(
+                attempts=5,
+                initial_delay=10,
+                max_delay=60,
+                http_status_codes=[429, 500, 503, 504],
+            ),
         ),
     )
 

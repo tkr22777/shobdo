@@ -35,8 +35,11 @@ overloaded; 2.5 models are gone). Each range's missing words go to their own fil
 `--preview` the ranges, try 1–2 ranges, check the prompt doesn't pad, then the full run (~700 ranges).
 Phrases/idioms are in. Recall test (hide 20% of a span, see what the model rediscovers): 450-word ranges 0.8%,
 150-word 2.2%, 75-word 7.8% per run (two runs merged: 1.1% / 3.3% / 11.7%) — **smaller ranges find more**, and
-repeat passes help (high run-to-run variance). Set size is still 150 in code; decide after testing 25–50 and
-multi-pass. Free-tier quota (429) hit at 2 concurrent calls: needs backoff for the full run.
+repeat passes help (high run-to-run variance). Second test on 200-word spans (per pass): 200 → 4.0%, 100 → 6.5%,
+50 → 7.5%, 40 → 11%, 25 → 12.5%; 3 passes at 25 → 22.5% (small sample, ±5 pts). But the 1.7k-token system prompt
+dominates cost, so recall per token is flat/inverted: next idea is several small ranges per request, or a
+shorter/cached prompt. Set size is still 150 in code. **Billing:** 12/120 calls failed with 402 "prepayment
+credits are depleted" — check AI Studio billing before the full run. 429/5xx now retry with backoff.
 
 ### [ ] Data bug: Unicode-form duplicates in Words — #140
 Deferred. 2,113 words are stored in more than one Unicode form of ড় ঢ় য় (2,136 extra entries; 107,908 → 105,772
