@@ -28,8 +28,15 @@ All backend + frontend plumbing is done. Just needs real credentials:
 ## Data & Discovery
 
 ### [ ] Word discovery script — #87
-`src/discovery/query_prefix_sets.py` is built but paused mid-tuning.
-Fix: reword end-of-prompt to stop padding. Then run 895 prefix sets.
+Redesigned: ranges are now contiguous and gap-free (NFC + code-point order, each range ends where
+the next begins, set size 150, local dataset only). **Not run yet** — next: `--preview` the ranges,
+try 1–2 ranges against Gemini, check the prompt doesn't pad, then the full run (~700 ranges).
+Open: should phrases (~20% of entries are multi-word) be suggested, or single words only?
+
+### [ ] Data bug: Unicode-form duplicates in Words
+~2,100 words exist twice, stored as precomposed ড় ঢ় য় (U+09DC/09DD/09DF) vs base letter + nukta
+(e.g. ছাড়া, পড়া, দেওয়া). Found by NFC-normalising the seed (107,908 → 105,772 unique).
+Plan: fix on the LOCAL dataset first, then decide how to apply to production.
 
 ---
 
