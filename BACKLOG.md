@@ -99,7 +99,7 @@ to the Meaning object.
 
 - [x] Google Sign-In backend + frontend plumbing (needs credentials — see #85)
 - [x] Multi-role user system (USER / REVIEWER / ADMIN / OWNER)
-- [x] Inflection support — backend schema, API, frontend UI (no data yet — see #86)
+- [x] ~~Inflection support~~ — built, then removed to simplify the app (no data was ever loaded); to re-add, see #86
 - [x] Random word pool — O(1) surprise serving, 2000-word in-memory pool
 - [x] Word enrichment pipeline — 107,943 words in Atlas (was 42,545)
 - [x] Contribution UI — new word form, inline meaning edit, my submissions
