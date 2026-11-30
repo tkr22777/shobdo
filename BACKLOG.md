@@ -66,7 +66,9 @@ the next seed update. List: data/discovery/rejected_with_corrections.json.
 ### [ ] Check all words for non-Bengali characters — 144
 After the merge/import/dump round: scan every ACTIVE word (spelling, meaning, example, pronunciation, synonyms, antonyms) for non-Bengali
 characters (other scripts, Latin, digits, odd symbols; ZWJ/ZWNJ and hyphen/space/punctuation are legitimate). The API only checks the
-spelling for some scripts. Report counts + examples first, decide the fix policy, make it a gate before each seed update.
+spelling for some scripts. **Scanner built** (src/cleanup/non_bengali_check.py, read-only): 3,502 findings / 2,336 words (1.6%), almost all in the
+original data (only 9 new words); Devanagari glitches could mostly be repaired by letter-for-letter transliteration. **Policy not decided; nothing is
+deleted without the owner's confirmation.** Details in the issue comment.
 
 ### [ ] Static pass for missing reciprocal synonym/antonym links — 145
 After the merge/import/dump round. No AI: if A lists B and B does not list A, propose the link, choosing B's meaning by static evidence
