@@ -1,17 +1,21 @@
 """discovery/query_prefix_sets.py
 
-Asks Gemini, range by range, which Bangla words are missing, and routes every new
-word to the range it really belongs to (code decides, not Gemini — see ranges.py).
+Asks Gemini, range by range, which Bangla words are missing. Each range's answer
+(a JSON array of words, cleaned: normalised, not already in the dictionary,
+de-duplicated) is saved to its own file; --combine merges them into one file later.
 Reads data/discovery/prefix_sets.json; writes only local JSON; never touches a database.
 
 Run from scripts/python_enrichment/:
     poetry run python src/discovery/query_prefix_sets.py --preview-prompt 0   # no API call
     poetry run python src/discovery/query_prefix_sets.py --limit 3            # try 3 ranges
     poetry run python src/discovery/query_prefix_sets.py                      # all (resumable)
+    poetry run python src/discovery/query_prefix_sets.py --combine            # merge, no API call
 
-Output:   data/discovery/discovered_words.json  {"fingerprint", "routed": {"<range>": [words]}}
-Progress: data/discovery/query_progress.json     [completed range indices]
-If the ranges change, delete both files to start over (the fingerprint won't match).
+Per-range files: data/discovery/missing/<layout-id>/range_0007.json  ->  ["word", ...]
+  <layout-id> is a fingerprint of the range boundaries, so a different layout gets a
+  fresh folder. A range with a file is done (resume); a failed range has no file and
+  is retried next run. An empty array means "queried, nothing missing".
+Combined file:   data/discovery/discovered_words.json  ->  sorted, unique ["word", ...]
 """
 
 import argparse
@@ -22,24 +26,29 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from config import settings  # noqa: E402
 from discovery.prompt import SYSTEM_PROMPT, build_user_prompt  # noqa: E402
-from discovery.ranges import boundaries_fingerprint, route_suggestions  # noqa: E402
+from discovery.ranges import (  # noqa: E402
+    boundaries_fingerprint,
+    clean_suggestions,
+    merge_suggestions,
+)
 from gemini import ask_json, make_client  # noqa: E402
 from logger import logger  # noqa: E402
 from utils import load_json, save_json  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-SAVE_EVERY = 25
+LOG_EVERY = 25
 
 
 def query_set(client, s: dict) -> tuple[int, list | None]:
     """Ask Gemini about one range. Returns (index, suggestions) or (index, None) on failure."""
     try:
         user_prompt = build_user_prompt(s["words"], s["range_start"], s["range_end"])
-        answer = ask_json(client, SYSTEM_PROMPT, user_prompt)
-        return s["index"], json.loads(answer).get("suggested", [])
+        words = json.loads(ask_json(client, SYSTEM_PROMPT, user_prompt))
+        if not isinstance(words, list):
+            raise ValueError(f"expected a JSON array, got {type(words).__name__}")
+        return s["index"], words
     except Exception as e:
         logger.error(f"[Range #{s['index']}] {e}")
         return s["index"], None
@@ -50,13 +59,16 @@ def main():
         description="Query Gemini per range for missing words"
     )
     parser.add_argument("--sets-file", default="data/discovery/prefix_sets.json")
-    parser.add_argument("--out", default="data/discovery/discovered_words.json")
-    parser.add_argument("--progress", default="data/discovery/query_progress.json")
+    parser.add_argument("--out-dir", default="data/discovery/missing")
+    parser.add_argument("--combined", default="data/discovery/discovered_words.json")
     parser.add_argument(
         "--limit", type=int, default=0, help="Max ranges this run (0 = all)"
     )
     parser.add_argument("--threads", type=int, default=10)
     parser.add_argument("--preview-prompt", type=int, default=-1, metavar="INDEX")
+    parser.add_argument(
+        "--combine", action="store_true", help="Merge range files; no API call"
+    )
     args = parser.parse_args()
 
     data = load_json(args.sets_file)
@@ -70,54 +82,41 @@ def main():
         print(build_user_prompt(s["words"], s["range_start"], s["range_end"]))
         return
 
-    client = make_client()
-    boundaries = [s["range_start"] for s in sets]
-    fingerprint = boundaries_fingerprint(boundaries)
-    state = load_json(args.out) or {"fingerprint": fingerprint, "routed": {}}
-    if state.get("fingerprint") != fingerprint:
-        sys.exit(
-            f"Ranges changed since the last run. Delete {args.out} and {args.progress}."
-        )
+    layout_id = boundaries_fingerprint([s["range_start"] for s in sets])
+    out_dir = Path(args.out_dir) / layout_id
 
-    routed = state["routed"]
-    completed = set(load_json(args.progress, []))
+    if args.combine:
+        files = sorted(out_dir.glob("range_*.json"))
+        merged = merge_suggestions([load_json(f, []) for f in files])
+        save_json(args.combined, merged)
+        logger.info(
+            f"{len(merged)} words from {len(files)}/{len(sets)} ranges -> {args.combined}"
+        )
+        return
+
+    def range_file(index: int) -> Path:
+        return out_dir / f"range_{index:04d}.json"
+
     existing = {w for s in sets for w in s["words"]}
-    seen = {w for words in routed.values() for w in words}
-
-    todo = [s for s in sets if s["index"] not in completed]
+    todo = [s for s in sets if not range_file(s["index"]).exists()]
     todo = todo[: args.limit] if args.limit else todo
-    logger.info(f"{len(todo)} ranges to query ({len(completed)} already done)")
+    logger.info(
+        f"{len(todo)} ranges to query ({len(sets) - len(todo)} done) -> {out_dir}"
+    )
 
-    def save():
-        save_json(
-            args.out,
-            {
-                "model": settings.GEMINI_MODEL,
-                "fingerprint": fingerprint,
-                "routed": routed,
-            },
-        )
-        save_json(args.progress, sorted(completed))
-
+    client = make_client()
     errors = 0
     with ThreadPoolExecutor(max_workers=args.threads) as pool:
-        for n, future in enumerate(
-            as_completed([pool.submit(query_set, client, s) for s in todo]), 1
-        ):
+        futures = [pool.submit(query_set, client, s) for s in todo]
+        for n, future in enumerate(as_completed(futures), 1):
             index, raw = future.result()
             if raw is None:
                 errors += 1
                 continue
-            for k, words in route_suggestions(raw, boundaries, existing, seen).items():
-                routed.setdefault(str(k), []).extend(words)
-            completed.add(index)
-            if n % SAVE_EVERY == 0:
-                save()
-                logger.info(
-                    f"[{n}/{len(todo)}] new words: {len(seen)} | errors: {errors}"
-                )
-    save()
-    logger.info(f"Done. New words: {len(seen)} | errors: {errors}")
+            save_json(range_file(index), clean_suggestions(raw, existing))
+            if n % LOG_EVERY == 0:
+                logger.info(f"[{n}/{len(todo)}] errors: {errors}")
+    logger.info(f"Done. Queried {len(todo) - errors} ranges | errors: {errors}")
 
 
 if __name__ == "__main__":

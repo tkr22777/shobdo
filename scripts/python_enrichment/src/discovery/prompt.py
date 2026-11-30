@@ -10,8 +10,7 @@ Bangla letters.
 
 Identify Bangla words that genuinely exist, would be expected in a comprehensive
 dictionary, would fall in this range, and are NOT already in the provided list.
-A suggestion that belongs to a neighbouring slice is moved there automatically, so
-stay close to the range but do not worry about the exact boundary.
+Stay close to the range, but do not worry about the exact boundary.
 
 Focus on:
 - Root / base forms ("অকিঞ্চন", not "অকিঞ্চনের")
@@ -25,8 +24,8 @@ Do NOT suggest:
 - Roman-letter transliterations
 - Invented, speculative, or extremely obscure words
 
-Return ONLY this JSON, no explanation:
-{"suggested": ["word1", "word2", ...]}
+Return ONLY a JSON array of strings, no explanation:
+["word1", "word2", ...]
 
 Only include words you are confident exist. Stop when you run out of genuine
 missing entries — do not pad or repeat. If the slice is well covered, return [].

@@ -6,9 +6,10 @@ letter + nukta (U+09BC); NFC maps both to the same string.
 
 Ranges are half-open: range i is [start_i, start_{i+1}). The first starts at ""
 and the last has no upper end (None), so every string is in exactly one range.
+Gemini is asked about each range separately; answers are cleaned per range and
+merged afterwards.
 """
 
-import bisect
 import hashlib
 import unicodedata
 
@@ -36,29 +37,16 @@ def build_ranges(ordered: list[str], set_size: int) -> list[dict]:
     ]
 
 
-def locate_range(boundaries: list[str], word: str) -> int:
-    """Index of the range containing *word*; boundaries are the ranges' range_start values."""
-    return bisect.bisect_right(boundaries, word) - 1
+def clean_suggestions(raw: list, existing: set[str]) -> list[str]:
+    """Normalise one LLM answer: drop non-strings, empties, words already in the
+    dictionary (*existing*) and duplicates; keep the order."""
+    words = (normalize_word(w) for w in raw if isinstance(w, str))
+    return list(dict.fromkeys(w for w in words if w and w not in existing))
 
 
-def route_suggestions(
-    raw: list, boundaries: list[str], existing: set[str], seen: set[str]
-) -> dict[int, list[str]]:
-    """New words from an LLM answer, grouped by the range each one belongs to.
-
-    Drops non-strings, words already in the dictionary (*existing*) and words
-    already suggested (*seen*, updated in place).
-    """
-    routed: dict[int, list[str]] = {}
-    for w in raw:
-        if not isinstance(w, str):
-            continue
-        word = normalize_word(w)
-        if not word or word in existing or word in seen:
-            continue
-        seen.add(word)
-        routed.setdefault(locate_range(boundaries, word), []).append(word)
-    return routed
+def merge_suggestions(lists: list[list[str]]) -> list[str]:
+    """Union of several answers, de-duplicated, sorted by code point."""
+    return sorted({w for words in lists for w in words})
 
 
 def boundaries_fingerprint(boundaries: list[str]) -> str:

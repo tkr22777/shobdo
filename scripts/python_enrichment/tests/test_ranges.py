@@ -3,9 +3,9 @@ import pytest
 from discovery.ranges import (
     boundaries_fingerprint,
     build_ranges,
-    locate_range,
+    clean_suggestions,
+    merge_suggestions,
     prepare_words,
-    route_suggestions,
 )
 
 # Real dictionary words, including the awkward cases: a suffix entry starting with "-",
@@ -89,14 +89,17 @@ def test_any_string_lands_in_exactly_one_range():
 
 
 def test_word_between_two_chunks_is_covered():
-    # With set_size=5 the old design left this gap uncovered.
-    ordered = prepare_words(WORDS)
-    sets = build_ranges(ordered, 5)
-    boundaries = [s["range_start"] for s in sets]
+    # With the old design (range end = last word of the chunk) this gap belonged to no range.
+    sets = build_ranges(prepare_words(WORDS), 5)
     for a, b in zip(sets, sets[1:]):
         gap_word = a["words"][-1] + "\x00"  # the smallest string above a's last word
         assert a["words"][-1] < gap_word < b["words"][0]
-        assert locate_range(boundaries, gap_word) == a["index"]
+        owners = [
+            s["index"]
+            for s in sets
+            if in_range(gap_word, s["range_start"], s["range_end"])
+        ]
+        assert owners == [a["index"]]
 
 
 def test_empty_input_and_oversized_set_size():
@@ -107,53 +110,30 @@ def test_empty_input_and_oversized_set_size():
     )
 
 
-# ── locate_range ──────────────────────────────────────────────────────────────
-
-
-def test_locate_range_edges():
-    boundaries = ["", "ক", "ম"]
-    assert locate_range(boundaries, "") == 0
-    assert locate_range(boundaries, "অ") == 0  # below the first real word
-    assert (
-        locate_range(boundaries, "ক") == 1
-    )  # a boundary belongs to the range it starts
-    assert locate_range(boundaries, "কলা") == 1
-    assert locate_range(boundaries, "হ") == 2  # past the last boundary
-
-
-# ── route_suggestions ─────────────────────────────────────────────────────────
-
-BOUNDARIES = ["", "ক", "ম"]
-
-
-def test_new_words_are_routed_to_their_true_range():
-    routed = route_suggestions(
-        ["অতি", "কমল", "শব্দ"], BOUNDARIES, existing=set(), seen=set()
-    )
-    assert routed == {0: ["অতি"], 1: ["কমল"], 2: ["শব্দ"]}
+# ── clean_suggestions / merge_suggestions ─────────────────────────────────────
 
 
 def test_existing_words_are_dropped_even_in_a_different_unicode_form():
     existing = set(prepare_words([PRECOMPOSED_RA]))
-    routed = route_suggestions(
-        [DECOMPOSED_RA], BOUNDARIES, existing=existing, seen=set()
-    )
-    assert routed == {}
+    assert clean_suggestions([DECOMPOSED_RA, "কমল"], existing) == ["কমল"]
 
 
-def test_suggestions_are_deduplicated_across_calls():
-    seen: set[str] = set()
-    first = route_suggestions(["কমল", "কমল"], BOUNDARIES, existing=set(), seen=seen)
-    second = route_suggestions(["কমল", "অতি"], BOUNDARIES, existing=set(), seen=seen)
-    assert first == {1: ["কমল"]}
-    assert second == {0: ["অতি"]}
+def test_suggestions_are_deduplicated_keeping_order():
+    assert clean_suggestions(["কমল", "অতি", "কমল"], set()) == ["কমল", "অতি"]
 
 
 def test_junk_in_the_answer_is_ignored():
-    routed = route_suggestions(
-        [None, 5, "", "  ", {"w": 1}, "কমল"], BOUNDARIES, set(), set()
-    )
-    assert routed == {1: ["কমল"]}
+    raw = [None, 5, "", "  ", {"w": 1}, [1], " কমল "]
+    assert clean_suggestions(raw, set()) == ["কমল"]
+
+
+def test_empty_answer_gives_empty_list():
+    assert clean_suggestions([], {"আম"}) == []
+
+
+def test_merge_is_a_sorted_union():
+    merged = merge_suggestions([["শব্দ", "কমল"], ["অতি", "কমল"], []])
+    assert merged == ["অতি", "কমল", "শব্দ"]
 
 
 # ── fingerprint ───────────────────────────────────────────────────────────────

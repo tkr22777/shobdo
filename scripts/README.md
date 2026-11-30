@@ -63,6 +63,7 @@ discovery   ────────────────────┘
 | `data/generated_entries.json` | Merged output ready for upload |
 | `data/upload_progress.json` | Tracks uploaded words for resumption |
 | `data/discovery/prefix_sets.json` | Contiguous half-open ranges over the sorted dictionary |
-| `data/discovery/discovered_words.json` | Gemini-suggested missing words |
+| `data/discovery/missing/<layout-id>/range_NNNN.json` | Gemini's missing words for one range (JSON array; `[]` = nothing missing) |
+| `data/discovery/discovered_words.json` | All range files merged: sorted, unique array (`query_prefix_sets.py --combine`) |
 | `data/cleanup/results/<run>/` | Classification results + progress |
 | `data/mongodump/snapshots/` | MongoDB gzip snapshots |
