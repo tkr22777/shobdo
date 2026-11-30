@@ -18,7 +18,13 @@ _HARM_CATEGORIES = [
 
 
 def make_client() -> genai.Client:
-    return genai.Client(api_key=settings.GEMINI_API_KEY)
+    """Fail fast: 30s per request, 2 attempts (the SDK default can stall for minutes)."""
+    return genai.Client(
+        api_key=settings.GEMINI_API_KEY,
+        http_options=types.HttpOptions(
+            timeout=30_000, retry_options=types.HttpRetryOptions(attempts=2)
+        ),
+    )
 
 
 def json_config(system_prompt: str) -> types.GenerateContentConfig:
