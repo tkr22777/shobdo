@@ -184,8 +184,12 @@ class WordClient:
         return self._post("/api/v1/words", {"spelling": spelling})
 
     def get_or_create(self, spelling: str) -> WordRecord:
-        """POST /api/v1/words/postget — return existing word or create it."""
-        return self._post("/api/v1/words/postget", {"spelling": spelling})
+        """Return the existing word, or create it. (postget only looks a word up; it
+        answers 404 for an unknown spelling, so the creation is done here.)"""
+        try:
+            return self._post("/api/v1/words/postget", {"spelling": spelling})
+        except WordNotFoundError:
+            return self.create(spelling)
 
     def update(self, word_id: str, data: dict) -> WordRecord:
         """PUT /api/v1/words/:id — update top-level word fields."""
