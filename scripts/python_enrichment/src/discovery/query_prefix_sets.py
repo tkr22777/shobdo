@@ -20,35 +20,26 @@ import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-import google.generativeai as genai
-
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from config import settings  # noqa: E402
 from discovery.prompt import SYSTEM_PROMPT, build_user_prompt  # noqa: E402
 from discovery.ranges import boundaries_fingerprint, route_suggestions  # noqa: E402
+from gemini import ask_json, make_client  # noqa: E402
 from logger import logger  # noqa: E402
 from utils import load_json, save_json  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-MODEL = "models/gemini-2.5-flash-lite"
 SAVE_EVERY = 25
 
 
-def query_set(s: dict) -> tuple[int, list | None]:
+def query_set(client, s: dict) -> tuple[int, list | None]:
     """Ask Gemini about one range. Returns (index, suggestions) or (index, None) on failure."""
     try:
-        response = genai.GenerativeModel(MODEL).generate_content(
-            contents=[
-                SYSTEM_PROMPT,
-                build_user_prompt(s["words"], s["range_start"], s["range_end"]),
-            ],
-            generation_config=genai.types.GenerationConfig(
-                temperature=0.2, response_mime_type="application/json"
-            ),
-        )
-        return s["index"], json.loads(response.text).get("suggested", [])
+        user_prompt = build_user_prompt(s["words"], s["range_start"], s["range_end"])
+        answer = ask_json(client, SYSTEM_PROMPT, user_prompt)
+        return s["index"], json.loads(answer).get("suggested", [])
     except Exception as e:
         logger.error(f"[Range #{s['index']}] {e}")
         return s["index"], None
@@ -79,7 +70,7 @@ def main():
         print(build_user_prompt(s["words"], s["range_start"], s["range_end"]))
         return
 
-    genai.configure(api_key=settings.GEMINI_API_KEY)
+    client = make_client()
     boundaries = [s["range_start"] for s in sets]
     fingerprint = boundaries_fingerprint(boundaries)
     state = load_json(args.out) or {"fingerprint": fingerprint, "routed": {}}
@@ -99,14 +90,19 @@ def main():
 
     def save():
         save_json(
-            args.out, {"model": MODEL, "fingerprint": fingerprint, "routed": routed}
+            args.out,
+            {
+                "model": settings.GEMINI_MODEL,
+                "fingerprint": fingerprint,
+                "routed": routed,
+            },
         )
         save_json(args.progress, sorted(completed))
 
     errors = 0
     with ThreadPoolExecutor(max_workers=args.threads) as pool:
         for n, future in enumerate(
-            as_completed([pool.submit(query_set, s) for s in todo]), 1
+            as_completed([pool.submit(query_set, client, s) for s in todo]), 1
         ):
             index, raw = future.result()
             if raw is None:

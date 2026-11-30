@@ -6,15 +6,15 @@ authors = ["Tahsin Kabir <tahsinkabir@gmail.com>"]
 package-mode = false
 
 [tool.poetry.dependencies]
-python = "^3.10"
+python = "^3.11"
 pydantic-settings = "^2.7.1"
-google-generativeai = "^0.8.4"
 google-auth = "^2.38.0"
 google-auth-oauthlib = "^1.2.1"
 google-api-python-client = "^2.159.0"
 colorlog = "^6.9.0"
 pymongo = "^4.6.0"
 protobuf = "^5.29.6"
+google-genai = "^3.6.1"
 
 [tool.poetry.group.dev.dependencies]
 black = "^26.3.1"
@@ -25,7 +25,7 @@ pytest = "^9.2.0"
 
 [tool.black]
 line-length = 88
-target-version = ['py310']
+target-version = ['py311']
 include = '\.pyi?$'
 
 [tool.isort]
@@ -34,7 +34,7 @@ multi_line_output = 3
 
 [tool.ruff]
 line-length = 88
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]

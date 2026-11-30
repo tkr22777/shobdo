@@ -49,7 +49,7 @@ def query(tmp_path, monkeypatch, sets_file):
 
 @pytest.fixture(autouse=True)
 def no_real_gemini(monkeypatch):
-    monkeypatch.setattr(query_prefix_sets.genai, "configure", lambda **kwargs: None)
+    monkeypatch.setattr(query_prefix_sets, "make_client", lambda: object())
 
 
 def test_generate_writes_complete_ranges(tmp_path, monkeypatch):
@@ -72,7 +72,7 @@ def test_query_routes_suggestions_to_their_true_range_and_resumes(
     monkeypatch.setattr(
         query_prefix_sets,
         "query_set",
-        lambda s: (s["index"], answers.get(s["index"], [])),
+        lambda client, s: (s["index"], answers.get(s["index"], [])),
     )
     query(tmp_path, monkeypatch, sets_file)
 
@@ -81,7 +81,7 @@ def test_query_routes_suggestions_to_their_true_range_and_resumes(
     assert json.loads((tmp_path / "progress.json").read_text()) == [0, 1, 2]
 
     # A second run has nothing left to ask.
-    def must_not_run(s):
+    def must_not_run(client, s):
         raise AssertionError("range queried again")
 
     monkeypatch.setattr(query_prefix_sets, "query_set", must_not_run)
@@ -93,14 +93,16 @@ def test_failed_range_is_not_marked_done(tmp_path, monkeypatch):
     monkeypatch.setattr(
         query_prefix_sets,
         "query_set",
-        lambda s: (s["index"], None if s["index"] == 1 else []),
+        lambda client, s: (s["index"], None if s["index"] == 1 else []),
     )
     query(tmp_path, monkeypatch, sets_file)
     assert json.loads((tmp_path / "progress.json").read_text()) == [0, 2]
 
 
 def test_changed_ranges_are_refused(tmp_path, monkeypatch):
-    monkeypatch.setattr(query_prefix_sets, "query_set", lambda s: (s["index"], []))
+    monkeypatch.setattr(
+        query_prefix_sets, "query_set", lambda client, s: (s["index"], [])
+    )
     query(tmp_path, monkeypatch, generate(tmp_path, monkeypatch, size=2))
     with pytest.raises(SystemExit):
         query(tmp_path, monkeypatch, generate(tmp_path, monkeypatch, size=3))

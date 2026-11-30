@@ -83,19 +83,10 @@ def _call_ai(words: list[WordInput]) -> list[ClassificationResult]:
     TODO: Replace this stub with a real Gemini API call.
 
     Example Gemini call structure to implement here:
-        import google.generativeai as genai
-        from src.config import settings
+        from gemini import ask_json, make_client
 
-        genai.configure(api_key=settings.GEMINI_API_KEY)
-        model = genai.GenerativeModel("models/gemini-2.5-flash-lite")
-        response = model.generate_content(
-            _build_prompt(words),
-            generation_config=genai.GenerationConfig(
-                temperature=0.1,
-                response_mime_type="application/json",
-            ),
-        )
-        # Parse response.text as JSON and return a list of ClassificationResult dicts.
+        text = ask_json(make_client(), "<system prompt>", _build_prompt(words))
+        # Parse text as JSON and return a list of ClassificationResult dicts.
 
     The prompt should instruct the model to return a JSON array:
     [
