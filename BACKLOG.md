@@ -45,8 +45,16 @@ ends 2026-11-30 ($4/$20 after). Timeout raised to 180 s. **First full run done (
 did 1190-2115 (4,381 new words, 4.9/range, 111 empty) — about 5x fewer, so the last ~44% of the dictionary is thinly
 covered; redo with Argon if wanted (needs a --redo flag: a range counts as done once any model has a file).
 Outputs: data/discovery/missing/<layout>/<model>/range_NNNN.json (+ raw/), combined 32,216 words in
-discovered_words.json. **Next: check for made-up words** (second Argon pass + keep words suggested in >=2 passes, and/or a
-verification pass). Cost: ~1,230 Argon calls at ~2.4k in / ~2.5k out tokens — check billing.
+discovered_words.json. **Verification pass done** (Argon with a different prompt, 200 words/call, hidden controls; nothing removed —
+data/discovery/verify/<model>/, candidates in candidates.json). Checker reliability: it rejects 99% of corrupted fake
+words but calls only 51% of REAL dictionary entries 'real' (the rest: inflected 21%, not_idiom 16%, misspelling 6%,
+invented 4%), so ~11% of genuine entries get flagged bad. Argon candidates: real 82% (71% high confidence), invented
+5%, misspelling 5%, not_idiom 5% -> bad rate ~11%, i.e. on par with the dictionary's own entries by this checker.
+Flash-lite candidates: real 54%, invented 11%, not_idiom 19% (half its phrases are ordinary phrases), bad ~21%.
+Caveats: Argon is judging its own output (self-agreement bias), and the two models covered different alphabet regions.
+Next: human spot-check a stratified sample (real-high, real-medium, invented) to calibrate; second discovery pass +
+agreement; add the 'correct' spellings/roots that are not in the dictionary as candidates; decide policy for
+not_idiom/inflected.
 
 ### [ ] Data bug: Unicode-form duplicates in Words — #140
 Deferred. 2,113 words are stored in more than one Unicode form of ড় ঢ় য় (2,136 extra entries; 107,908 → 105,772
