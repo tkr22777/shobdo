@@ -65,6 +65,12 @@ Next: human spot-check a stratified sample (real-high, real-medium, invented) to
 agreement; add the 'correct' spellings/roots that are not in the dictionary as candidates; decide policy for
 not_idiom/inflected.
 
+### [ ] Add corrected spellings/roots suggested for rejected words — 143
+3,119 rejected discovered words came with a suggested correct spelling/root (2,959 distinct forms): 1,720 already in the
+dictionary, 628 already discovered, ~611 not anywhere yet. After the merge/import/dump round: recheck against the final DB,
+verify the missing forms (suggestions can be wrong), generate entries for them with a few-shot prompt, add via the API, include in
+the next seed update. List: data/discovery/rejected_with_corrections.json.
+
 ### [ ] Data bug: Unicode-form duplicates in Words — #140
 Deferred. 2,113 words are stored in more than one Unicode form of ড় ঢ় য় (2,136 extra entries; 107,908 → 105,772
 after NFC). They are **not copies** — 1,739 of 2,090 pairs have completely different meanings — so the fix is a
