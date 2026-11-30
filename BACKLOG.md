@@ -51,19 +51,11 @@ called 'real' but only 1% of those it called 'invented' — independent support 
 Argon: 50,285 candidate words / 54,267 entries in discovered_words.json (+48% on the 105,772-word dictionary). All 50,285 discovered words are now judged (2026-11-30): real 83.3% (41,891; 36,625 high / 5,196 medium / 70 low confidence),
 not_idiom 4.9%, invented 4.4%, misspelling 4.4%, inflected 1.8%, proper_noun 1.1%. The alphabetical tail judged last was
 cleaner (88% real). Controls stable: real dictionary entries judged 'real' 51%, corrupted fakes 1%.
-**Seed (PR #141, data/seed-add-discovered-words):** 36,701 of the judged-real words were added (144,609 total).
-**Still to add:** 5,113 words / 5,529 entries judged real (high/medium) but not in the seed (42 have foreign-script/digit
-chars). Batch this with the #140 data fix rather than committing another ~31 MB seed on its own.
-**Verification pass done** (Argon with a different prompt, 200 words/call, hidden controls; nothing removed —
-data/discovery/verify/<model>/, candidates in candidates.json). Checker reliability: it rejects 99% of corrupted fake
-words but calls only 51% of REAL dictionary entries 'real' (the rest: inflected 21%, not_idiom 16%, misspelling 6%,
-invented 4%), so ~11% of genuine entries get flagged bad. Argon candidates: real 82% (71% high confidence), invented
-5%, misspelling 5%, not_idiom 5% -> bad rate ~11%, i.e. on par with the dictionary's own entries by this checker.
-Flash-lite candidates: real 54%, invented 11%, not_idiom 19% (half its phrases are ordinary phrases), bad ~21%.
-Caveats: Argon is judging its own output (self-agreement bias), and the two models covered different alphabet regions.
-Next: human spot-check a stratified sample (real-high, real-medium, invented) to calibrate; second discovery pass +
-agreement; add the 'correct' spellings/roots that are not in the dictionary as candidates; decide policy for
-not_idiom/inflected.
+**Seed updated (2026-11-30, on master):** `data/mongodump/Dictionary.gz` = 147,544 active words (107,908 - 2,136 merged Unicode duplicates
++ 41,772 discovered; 2,136 soft-deleted docs kept), all text NFC, stored with **Git LFS**. The #140 data merge is done (union of meanings);
+the backend NFC lookup is PR #142 (not merged yet). **Git history was rewritten** (PDF, old Words.bson and all old seed versions removed):
+a fresh clone is ~20 MB of git objects + 32 MB LFS (was 164 MB). Backup bundle of the old history: ~/shobdo-backup-pre-rewrite/ (delete once you are
+sure). GitHub's repo-size figure may stay high until GitHub runs gc, because its hidden refs/pull/* still hold the old history.
 
 ### [ ] Add corrected spellings/roots suggested for rejected words — 143
 3,119 rejected discovered words came with a suggested correct spelling/root (2,959 distinct forms): 1,720 already in the
