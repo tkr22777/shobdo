@@ -76,6 +76,12 @@ After the merge/import/dump round: scan every ACTIVE word (spelling, meaning, ex
 characters (other scripts, Latin, digits, odd symbols; ZWJ/ZWNJ and hyphen/space/punctuation are legitimate). The API only checks the
 spelling for some scripts. Report counts + examples first, decide the fix policy, make it a gate before each seed update.
 
+### [ ] Static pass for missing reciprocal synonym/antonym links — 145
+After the merge/import/dump round. No AI: if A lists B and B does not list A, propose the link, choosing B's meaning by static evidence
+(same part of speech; single meaning, or shared synonyms). Feasibility (current data): 286,405 one-way synonym links (91% of links into
+words), 102,976 antonym; plus ~69k synonym targets that are not words (candidate headwords, see #143 pipeline). Source is noisy
+(e.g. দীর্ঘ -> 'উট'), so: report-first, tiers, human spot-check before applying anything.
+
 ### [ ] Data bug: Unicode-form duplicates in Words — #140
 Deferred. 2,113 words are stored in more than one Unicode form of ড় ঢ় য় (2,136 extra entries; 107,908 → 105,772
 after NFC). They are **not copies** — 1,739 of 2,090 pairs have completely different meanings — so the fix is a
