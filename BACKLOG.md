@@ -48,10 +48,12 @@ Outputs: data/discovery/missing/<layout>/<model>/range_NNNN.json (+ raw/), combi
 discovered_words.json. **Flash-lite part redone with Argon (2026-11-30)**: flash-lite's 926 ranges were archived (data/discovery/archive/, not deleted)
 and rerun with Argon: 22,451 words (24.2/range, 5.1x flash-lite's 4,381). Argon re-found 50% of the flash words the verifier
 called 'real' but only 1% of those it called 'invented' — independent support for the verdicts. All 2,116 ranges are now
-Argon: 50,285 candidate words / 54,267 entries in discovered_words.json (+48% on the 105,772-word dictionary). The
-redone-part words are 74% verified (16,600 of 22,450): real 84%, bad (invented/misspelling/proper noun) 10% — same as the first
-part (82% / 11%). The last 5,850 words (alphabetical tail, 'রেখামালা'..'৯০') are NOT verified: the API returns 402
-'prepayment credits are depleted' — top up in AI Studio, then rerun `verify_words.py` (it skips judged words).
+Argon: 50,285 candidate words / 54,267 entries in discovered_words.json (+48% on the 105,772-word dictionary). All 50,285 discovered words are now judged (2026-11-30): real 83.3% (41,891; 36,625 high / 5,196 medium / 70 low confidence),
+not_idiom 4.9%, invented 4.4%, misspelling 4.4%, inflected 1.8%, proper_noun 1.1%. The alphabetical tail judged last was
+cleaner (88% real). Controls stable: real dictionary entries judged 'real' 51%, corrupted fakes 1%.
+**Seed (PR #141, data/seed-add-discovered-words):** 36,701 of the judged-real words were added (144,609 total).
+**Still to add:** 5,113 words / 5,529 entries judged real (high/medium) but not in the seed (42 have foreign-script/digit
+chars). Batch this with the #140 data fix rather than committing another ~31 MB seed on its own.
 **Verification pass done** (Argon with a different prompt, 200 words/call, hidden controls; nothing removed —
 data/discovery/verify/<model>/, candidates in candidates.json). Checker reliability: it rejects 99% of corrupted fake
 words but calls only 51% of REAL dictionary entries 'real' (the rest: inflected 21%, not_idiom 16%, misspelling 6%,
