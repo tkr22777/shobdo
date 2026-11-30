@@ -11,6 +11,14 @@ from discovery import generate_prefix_sets, query_prefix_sets
 WORDS = ["অক", "অকচ", "কলা", "কলি", "মধু", "মাছ"]
 
 
+def entry(word, meaning="অর্থ", **fields):
+    return {"word": word, "meaning": meaning, **fields}
+
+
+def words_in(entries):
+    return [e["word"] for e in entries]
+
+
 def run(module, monkeypatch, *argv):
     monkeypatch.setattr(sys, "argv", ["script", *argv])
     module.main()
@@ -58,11 +66,17 @@ def test_generate_writes_complete_ranges(tmp_path, monkeypatch):
     assert [w for s in sets for w in s["words"]] == sorted(WORDS)
 
 
-def test_each_range_gets_its_own_file_with_a_cleaned_array(tmp_path, monkeypatch):
+def test_each_range_gets_its_own_file_with_cleaned_entries(tmp_path, monkeypatch):
     sets_file = generate(tmp_path, monkeypatch)
     answers = {
-        0: ["অতি", "কলিম", "অক", "অতি", None],  # "অক" exists; duplicate; junk
-        1: ["কলিম", "শব্দ"],
+        0: [
+            entry("অতি"),
+            entry("কলিম"),
+            entry("অক"),
+            entry("অতি"),
+            None,
+        ],  # "অক" exists; dup; junk
+        1: [entry("কলিম", "অন্য"), entry("শব্দ")],
     }
     monkeypatch.setattr(
         query_prefix_sets,
@@ -71,11 +85,14 @@ def test_each_range_gets_its_own_file_with_a_cleaned_array(tmp_path, monkeypatch
     )
     query(tmp_path, monkeypatch, sets_file)
 
-    assert range_files(tmp_path) == {
-        "range_0000.json": ["অতি", "কলিম"],
-        "range_0001.json": ["কলিম", "শব্দ"],
-        "range_0002.json": [],  # queried, nothing missing
-    }
+    files = range_files(tmp_path)
+    assert sorted(files) == ["range_0000.json", "range_0001.json", "range_0002.json"]
+    assert words_in(files["range_0000.json"]) == ["অতি", "কলিম"]
+    assert words_in(files["range_0001.json"]) == ["কলিম", "শব্দ"]
+    assert files["range_0002.json"] == []  # queried, nothing missing
+    assert set(files["range_0000.json"][0]) == {
+        "word", "meaning", "part_of_speech", "example_sentence", "synonyms", "antonyms",
+    }  # fmt: skip
 
 
 def test_rerun_skips_ranges_that_have_a_file(tmp_path, monkeypatch):
@@ -106,10 +123,10 @@ def test_failed_range_gets_no_file_and_is_retried(tmp_path, monkeypatch):
     assert sorted(range_files(tmp_path)) == ["range_0000.json", "range_0002.json"]
 
     monkeypatch.setattr(
-        query_prefix_sets, "query_set", lambda client, s: (s["index"], ["অতি"])
+        query_prefix_sets, "query_set", lambda client, s: (s["index"], [entry("অতি")])
     )
     query(tmp_path, monkeypatch, sets_file)
-    assert range_files(tmp_path)["range_0001.json"] == ["অতি"]
+    assert words_in(range_files(tmp_path)["range_0001.json"]) == ["অতি"]
 
 
 def test_a_different_layout_never_reuses_old_files(tmp_path, monkeypatch):
@@ -123,11 +140,13 @@ def test_a_different_layout_never_reuses_old_files(tmp_path, monkeypatch):
     assert sorted(len(list(d.glob("range_*.json"))) for d in folders) == [2, 3]
 
 
-def test_combine_merges_all_range_files_into_one_sorted_unique_array(
-    tmp_path, monkeypatch
-):
+def test_combine_gives_word_to_entries_map_in_upload_format(tmp_path, monkeypatch):
     sets_file = generate(tmp_path, monkeypatch)
-    answers = {0: ["শব্দ", "কলিম"], 1: ["কলিম", "অতি"], 2: []}
+    answers = {
+        0: [entry("শব্দ"), entry("কলিম", "এক")],
+        1: [entry("কলিম", "এক"), entry("কলিম", "দুই"), entry("অতি")],
+        2: [],
+    }
     monkeypatch.setattr(
         query_prefix_sets,
         "query_set",
@@ -135,29 +154,25 @@ def test_combine_merges_all_range_files_into_one_sorted_unique_array(
     )
     query(tmp_path, monkeypatch, sets_file)
 
-    # --combine must not call Gemini
     def must_not_run(client, s):
         raise AssertionError("Gemini called during --combine")
 
     monkeypatch.setattr(query_prefix_sets, "query_set", must_not_run)
     combined = tmp_path / "all.json"
     query(tmp_path, monkeypatch, sets_file, "--combine", "--combined", str(combined))
-    assert json.loads(combined.read_text(encoding="utf-8")) == ["অতি", "কলিম", "শব্দ"]
+
+    merged = json.loads(combined.read_text(encoding="utf-8"))
+    assert list(merged) == ["অতি", "কলিম", "শব্দ"]
+    assert [e["meaning"] for e in merged["কলিম"]] == ["এক", "দুই"]
 
 
-def test_non_array_answer_is_a_failure_not_a_file(tmp_path, monkeypatch):
-    # query_set itself: an object where an array is required is treated as a failed range.
+def test_non_array_answer_is_a_failure_not_a_file(monkeypatch):
+    s = {"index": 7, "words": ["ক"], "range_start": "", "range_end": None}
     monkeypatch.setattr(
-        query_prefix_sets, "ask_json", lambda c, sys_p, usr_p: '{"suggested": ["x"]}'
+        query_prefix_sets, "ask_json", lambda c, sys_p, usr_p: '{"word": "x"}'
     )
-    index, words = query_prefix_sets.query_set(
-        object(), {"index": 7, "words": ["ক"], "range_start": "", "range_end": None}
-    )
-    assert (index, words) == (7, None)
+    assert query_prefix_sets.query_set(object(), s) == (7, None)
 
-    monkeypatch.setattr(
-        query_prefix_sets, "ask_json", lambda c, sys_p, usr_p: '["অতি", "কমল"]'
-    )
-    assert query_prefix_sets.query_set(
-        object(), {"index": 7, "words": ["ক"], "range_start": "", "range_end": None}
-    ) == (7, ["অতি", "কমল"])
+    answer = json.dumps([entry("অতি")], ensure_ascii=False)
+    monkeypatch.setattr(query_prefix_sets, "ask_json", lambda c, sys_p, usr_p: answer)
+    assert query_prefix_sets.query_set(object(), s) == (7, [entry("অতি")])

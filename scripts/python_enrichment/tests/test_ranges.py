@@ -3,8 +3,8 @@ import pytest
 from discovery.ranges import (
     boundaries_fingerprint,
     build_ranges,
-    clean_suggestions,
-    merge_suggestions,
+    clean_entries,
+    merge_entries,
     prepare_words,
 )
 
@@ -110,30 +110,90 @@ def test_empty_input_and_oversized_set_size():
     )
 
 
-# ── clean_suggestions / merge_suggestions ─────────────────────────────────────
+# ── clean_entries / merge_entries ─────────────────────────────────────────────
+
+
+def entry(word, meaning="অর্থ", **fields):
+    return {"word": word, "meaning": meaning, **fields}
+
+
+def test_clean_entry_has_exactly_the_upload_keys():
+    raw = [
+        entry(
+            "মামি",
+            "মামার পত্নী",
+            part_of_speech="বিশেষ্য",
+            example_sentence="আমার মামি।",
+        )
+    ]
+    assert clean_entries(raw, set()) == [
+        {
+            "word": "মামি",
+            "meaning": "মামার পত্নী",
+            "part_of_speech": "বিশেষ্য",
+            "example_sentence": "আমার মামি।",
+            "synonyms": [],
+            "antonyms": [],
+        }
+    ]
 
 
 def test_existing_words_are_dropped_even_in_a_different_unicode_form():
     existing = set(prepare_words([PRECOMPOSED_RA]))
-    assert clean_suggestions([DECOMPOSED_RA, "কমল"], existing) == ["কমল"]
+    out = clean_entries([entry(DECOMPOSED_RA), entry("কমল")], existing)
+    assert [e["word"] for e in out] == ["কমল"]
 
 
-def test_suggestions_are_deduplicated_keeping_order():
-    assert clean_suggestions(["কমল", "অতি", "কমল"], set()) == ["কমল", "অতি"]
+def test_every_string_is_nfc_normalised():
+    split, composed = "ক\u09c7\u09be", "ক\u09cb"  # ক + ে + া  vs  ক + ো
+    other_split, other_composed = "খ\u09c7\u09be", "খ\u09cb"
+    out = clean_entries(
+        [entry(split, split, synonyms=[other_split], example_sentence=split)], set()
+    )[0]
+    assert out["word"] == out["meaning"] == out["example_sentence"] == composed
+    assert out["synonyms"] == [other_composed]
 
 
-def test_junk_in_the_answer_is_ignored():
-    raw = [None, 5, "", "  ", {"w": 1}, [1], " কমল "]
-    assert clean_suggestions(raw, set()) == ["কমল"]
+def test_same_word_and_meaning_is_kept_once_but_other_meanings_stay():
+    raw = [
+        entry("মামি", "ক"),
+        entry("মামি", "খ"),
+        entry("মামি", "ক", example_sentence="x"),
+    ]
+    assert [e["meaning"] for e in clean_entries(raw, set())] == ["ক", "খ"]
+
+
+def test_synonyms_and_antonyms_are_cleaned():
+    raw = [entry("শব", synonyms=["মৃতদেহ", "মৃতদেহ", "", None, 5, "শব"], antonyms=None)]
+    out = clean_entries(raw, set())[0]
+    assert out["synonyms"] == ["মৃতদেহ"]  # deduped, junk and the word itself removed
+    assert out["antonyms"] == []
+
+
+def test_junk_entries_are_ignored():
+    raw = [
+        None,
+        "মামি",
+        5,
+        {},
+        {"word": "ক"},
+        entry("  "),
+        entry("খ", meaning=" "),
+        entry("গ", meaning=3),
+    ]
+    assert clean_entries(raw, set()) == []
 
 
 def test_empty_answer_gives_empty_list():
-    assert clean_suggestions([], {"আম"}) == []
+    assert clean_entries([], {"আম"}) == []
 
 
-def test_merge_is_a_sorted_union():
-    merged = merge_suggestions([["শব্দ", "কমল"], ["অতি", "কমল"], []])
-    assert merged == ["অতি", "কমল", "শব্দ"]
+def test_merge_groups_by_word_sorted_with_each_meaning_once():
+    a = [entry("শব্দ", "১"), entry("কমল", "ক")]
+    b = [entry("অতি", "ই"), entry("কমল", "ক"), entry("কমল", "খ")]
+    merged = merge_entries([a, b, []])
+    assert list(merged) == ["অতি", "কমল", "শব্দ"]  # code-point order
+    assert [e["meaning"] for e in merged["কমল"]] == ["ক", "খ"]
 
 
 # ── fingerprint ───────────────────────────────────────────────────────────────

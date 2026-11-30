@@ -1,8 +1,9 @@
 """discovery/query_prefix_sets.py
 
-Asks Gemini, range by range, which Bangla words are missing. Each range's answer
-(a JSON array of words, cleaned: normalised, not already in the dictionary,
-de-duplicated) is saved to its own file; --combine merges them into one file later.
+Asks Gemini, range by range, which Bangla words and phrases are missing, as full
+entries (one per meaning: word, meaning, part_of_speech, example_sentence, synonyms,
+antonyms). Each range's answer (a JSON array, cleaned: NFC, not already in the
+dictionary, de-duplicated) is saved to its own file; --combine merges them later.
 Reads data/discovery/prefix_sets.json; writes only local JSON; never touches a database.
 
 Run from scripts/python_enrichment/:
@@ -11,11 +12,12 @@ Run from scripts/python_enrichment/:
     poetry run python src/discovery/query_prefix_sets.py                      # all (resumable)
     poetry run python src/discovery/query_prefix_sets.py --combine            # merge, no API call
 
-Per-range files: data/discovery/missing/<layout-id>/range_0007.json  ->  ["word", ...]
+Per-range files: data/discovery/missing/<layout-id>/range_0007.json  ->  [entry, ...]
   <layout-id> is a fingerprint of the range boundaries, so a different layout gets a
   fresh folder. A range with a file is done (resume); a failed range has no file and
   is retried next run. An empty array means "queried, nothing missing".
-Combined file:   data/discovery/discovered_words.json  ->  sorted, unique ["word", ...]
+Combined file:   data/discovery/discovered_words.json  ->  {word: [entry, ...]}, sorted by word
+                 (the format upload_missing_entries.py reads)
 """
 
 import argparse
@@ -29,8 +31,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from discovery.prompt import SYSTEM_PROMPT, build_user_prompt  # noqa: E402
 from discovery.ranges import (  # noqa: E402
     boundaries_fingerprint,
-    clean_suggestions,
-    merge_suggestions,
+    clean_entries,
+    merge_entries,
 )
 from gemini import ask_json, make_client  # noqa: E402
 from logger import logger  # noqa: E402
@@ -42,13 +44,13 @@ LOG_EVERY = 25
 
 
 def query_set(client, s: dict) -> tuple[int, list | None]:
-    """Ask Gemini about one range. Returns (index, suggestions) or (index, None) on failure."""
+    """Ask Gemini about one range. Returns (index, entries) or (index, None) on failure."""
     try:
         user_prompt = build_user_prompt(s["words"], s["range_start"], s["range_end"])
-        words = json.loads(ask_json(client, SYSTEM_PROMPT, user_prompt))
-        if not isinstance(words, list):
-            raise ValueError(f"expected a JSON array, got {type(words).__name__}")
-        return s["index"], words
+        entries = json.loads(ask_json(client, SYSTEM_PROMPT, user_prompt))
+        if not isinstance(entries, list):
+            raise ValueError(f"expected a JSON array, got {type(entries).__name__}")
+        return s["index"], entries
     except Exception as e:
         logger.error(f"[Range #{s['index']}] {e}")
         return s["index"], None
@@ -87,7 +89,7 @@ def main():
 
     if args.combine:
         files = sorted(out_dir.glob("range_*.json"))
-        merged = merge_suggestions([load_json(f, []) for f in files])
+        merged = merge_entries([load_json(f, []) for f in files])
         save_json(args.combined, merged)
         logger.info(
             f"{len(merged)} words from {len(files)}/{len(sets)} ranges -> {args.combined}"
@@ -113,7 +115,7 @@ def main():
             if raw is None:
                 errors += 1
                 continue
-            save_json(range_file(index), clean_suggestions(raw, existing))
+            save_json(range_file(index), clean_entries(raw, existing))
             if n % LOG_EVERY == 0:
                 logger.info(f"[{n}/{len(todo)}] errors: {errors}")
     logger.info(f"Done. Queried {len(todo) - errors} ranges | errors: {errors}")

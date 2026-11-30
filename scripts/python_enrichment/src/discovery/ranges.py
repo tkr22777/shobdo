@@ -37,16 +37,54 @@ def build_ranges(ordered: list[str], set_size: int) -> list[dict]:
     ]
 
 
-def clean_suggestions(raw: list, existing: set[str]) -> list[str]:
-    """Normalise one LLM answer: drop non-strings, empties, words already in the
-    dictionary (*existing*) and duplicates; keep the order."""
-    words = (normalize_word(w) for w in raw if isinstance(w, str))
-    return list(dict.fromkeys(w for w in words if w and w not in existing))
+_TEXT_FIELDS = ("meaning", "part_of_speech", "example_sentence")
 
 
-def merge_suggestions(lists: list[list[str]]) -> list[str]:
-    """Union of several answers, de-duplicated, sorted by code point."""
-    return sorted({w for words in lists for w in words})
+def _normalized_list(values, word: str) -> list[str]:
+    """NFC strings only, no empties, no duplicates, never the word itself."""
+    items = (normalize_word(v) for v in values if isinstance(v, str))
+    return list(dict.fromkeys(v for v in items if v and v != word))
+
+
+def clean_entries(raw: list, existing: set[str]) -> list[dict]:
+    """Normalise one LLM answer (a list of entry dicts, one per meaning).
+
+    Drops anything that is not a dict with a word and a meaning, words already in
+    the dictionary (*existing*) and repeated (word, meaning) pairs; NFC-normalises
+    every string. Returns entries with exactly the keys word, meaning,
+    part_of_speech, example_sentence, synonyms, antonyms.
+    """
+    cleaned: dict[tuple[str, str], dict] = {}
+    for e in raw:
+        if not isinstance(e, dict) or not isinstance(e.get("word"), str):
+            continue
+        word = normalize_word(e["word"])
+        fields = {
+            k: normalize_word(e[k]) if isinstance(e.get(k), str) else ""
+            for k in _TEXT_FIELDS
+        }
+        if not word or not fields["meaning"] or word in existing:
+            continue
+        cleaned.setdefault(
+            (word, fields["meaning"]),
+            {
+                "word": word,
+                **fields,
+                "synonyms": _normalized_list(e.get("synonyms") or [], word),
+                "antonyms": _normalized_list(e.get("antonyms") or [], word),
+            },
+        )
+    return list(cleaned.values())
+
+
+def merge_entries(lists: list[list[dict]]) -> dict[str, list[dict]]:
+    """Combine several cleaned answers into {word: [entries]} (the upload format),
+    sorted by word, with repeated (word, meaning) pairs dropped."""
+    merged: dict[str, dict[str, dict]] = {}
+    for entries in lists:
+        for e in entries:
+            merged.setdefault(e["word"], {}).setdefault(e["meaning"], e)
+    return {w: list(merged[w].values()) for w in sorted(merged)}
 
 
 def boundaries_fingerprint(boundaries: list[str]) -> str:
