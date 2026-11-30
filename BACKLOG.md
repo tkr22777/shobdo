@@ -29,8 +29,10 @@ All backend + frontend plumbing is done. Just needs real credentials:
 
 ### [ ] Word discovery script — #87
 Redesigned: ranges are now contiguous and gap-free (NFC + code-point order, each range ends where
-the next begins, set size 150, local dataset only). **Not run yet** — next: `--preview` the ranges,
-try 1–2 ranges against Gemini, check the prompt doesn't pad, then the full run (~700 ranges).
+the next begins, set size 150, local dataset only). Model `gemini-3.5-flash-lite` (3.8-flash was
+overloaded; 2.5 models are gone). Each range's missing words go to their own file; `--combine` merges them.
+**Full run not done yet** — next: data cleaning (see the Unicode-duplicates entry below), then
+`--preview` the ranges, try 1–2 ranges, check the prompt doesn't pad, then the full run (~700 ranges).
 Open: should phrases (~20% of entries are multi-word) be suggested, or single words only?
 
 ### [ ] Data bug: Unicode-form duplicates in Words
