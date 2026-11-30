@@ -18,6 +18,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import org.mockito.ArgumentCaptor;
+
 import static org.mockito.Mockito.*;
 import static org.junit.Assert.*;
 
@@ -153,5 +155,58 @@ public class WordLogicTest {
         assertEquals(107908L, wordLogic.activeWordCount());
         verify(mockWordStore, times(1)).countActive();
         verify(mockWordStore, never()).count();
+    }
+
+    // ─── NFC: ড় ঢ় য় typed precomposed must meet the nukta form ────────────────────
+    private static final String PRECOMPOSED = "ছা\u09dcা";          // ছাড়া with U+09DC
+    private static final String NUKTA = "ছা\u09a1\u09bcা";         // ছাড়া as U+09A1 U+09BC (NFC)
+
+    @Test
+    public void getWordBySpelling_precomposedInput_looksUpTheNfcSpelling() {
+        final Word stored = Word.builder().id(WORD_ID).spelling(NUKTA).build();
+        when(mockWordStore.getBySpelling(NUKTA)).thenReturn(stored);
+
+        assertEquals(WORD_ID, wordLogic.getWordBySpelling(PRECOMPOSED).getId());
+        verify(mockWordStore).getBySpelling(NUKTA);
+        verify(mockWordCache).getBySpelling(NUKTA);
+    }
+
+    @Test
+    public void createWord_precomposedSpelling_isCheckedAndStoredAsNfc() {
+        when(mockWordStore.getBySpelling(anyString())).thenReturn(null);
+        when(mockWordStore.getById(anyString())).thenReturn(null);
+        when(mockWordStore.create(any())).thenAnswer(i -> i.getArguments()[0]);
+
+        final Word created = wordLogic.createWord(Word.builder().spelling(PRECOMPOSED).build());
+
+        assertEquals(NUKTA, created.getSpelling());
+        verify(mockWordStore).getBySpelling(NUKTA); // duplicate check uses the NFC form
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void createWord_precomposedSpellingOfAnExistingWord_isRejectedAsDuplicate() {
+        when(mockWordStore.getBySpelling(NUKTA)).thenReturn(Word.builder().id(WORD_ID).spelling(NUKTA).build());
+        wordLogic.createWord(Word.builder().spelling(PRECOMPOSED).build());
+    }
+
+    @Test
+    public void searchWords_precomposedQuery_searchesTheNfcForm() {
+        when(mockWordStore.searchWords(anyString(), anyInt())).thenReturn(new ArrayList<>());
+        wordLogic.searchWords(PRECOMPOSED);
+        verify(mockWordStore).searchWords(eq(NUKTA), anyInt());
+    }
+
+    // ─── word of the day indexes among ACTIVE words only ──────────────────────────
+    @Test
+    public void getWordOfDay_usesTheActiveCount_notTheCountOfAllDocuments() {
+        when(mockWordStore.count()).thenReturn(1_000_000L);  // includes soft-deleted documents
+        when(mockWordStore.countActive()).thenReturn(10L);
+        when(mockWordStore.getWordAtIndex(anyInt())).thenReturn(Word.builder().id(WORD_ID).spelling(spelling).build());
+
+        wordLogic.getWordOfDay();
+
+        final ArgumentCaptor<Integer> index = ArgumentCaptor.forClass(Integer.class);
+        verify(mockWordStore).getWordAtIndex(index.capture());
+        assertTrue("index must be < active count", index.getValue() >= 0 && index.getValue() < 10);
     }
 }

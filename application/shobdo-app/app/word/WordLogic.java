@@ -85,6 +85,7 @@ public class WordLogic {
     }
 
     public Word createWord(final Word word) {
+        word.setSpelling(BanglaUtil.normalize(word.getSpelling())); // store and check the NFC form
         validateCreateWordObject(word);
         int numberOfTries = 10;
         for (int i = 0; i < numberOfTries; i++) {
@@ -103,7 +104,7 @@ public class WordLogic {
 
     /* GET the word of the day — deterministic for all users on the same UTC date */
     public Word getWordOfDay() {
-        final long total = wordStore.count();
+        final long total = wordStore.countActive(); // getWordAtIndex only sees ACTIVE words
         if (total == 0) {
             throw new EntityDoesNotExist("No words available in the dictionary");
         }
@@ -165,10 +166,11 @@ public class WordLogic {
     }
 
     /* GET word by (exact) spelling */
-    public Word getWordBySpelling(@NotNull final String spelling) {
-        if (spelling == null || spelling.trim().length() == 0) {
+    public Word getWordBySpelling(@NotNull final String rawSpelling) {
+        if (rawSpelling == null || rawSpelling.trim().length() == 0) {
             throw new IllegalArgumentException(Constants.MESSAGES_SPELLING_NULLOREMPTY);
         }
+        final String spelling = BanglaUtil.normalize(rawSpelling);
 
         final Word cachedWord = wordCache.getBySpelling(spelling);
         if (cachedWord != null) {
@@ -219,7 +221,7 @@ public class WordLogic {
         final Word updatedWord = Word.builder()
             .id(currentWord.getId())
             .meanings(currentWord.getMeanings())
-            .spelling(word.getSpelling())
+            .spelling(BanglaUtil.normalize(word.getSpelling()))
             .build();
         wordStore.update(updatedWord); //update the entry in DB
         wordCache.cacheBySpelling(updatedWord);
@@ -246,11 +248,12 @@ public class WordLogic {
      How to find closest neighbour of a BanglaUtil word? you may be able to do that locally?
      Embeddings of characters in a word?
      */
-    public List<Word> searchWords(final String searchString) {
+    public List<Word> searchWords(final String rawSearchString) {
 
-        if (searchString == null || searchString.trim().length() == 0) {
+        if (rawSearchString == null || rawSearchString.trim().length() == 0) {
             return new ArrayList<>();
         }
+        final String searchString = BanglaUtil.normalize(rawSearchString);
 
         List<Word> words = wordCache.getWordsForSearchString(searchString);
         if (words != null && words.size() > 0) {
