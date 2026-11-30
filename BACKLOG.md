@@ -71,6 +71,11 @@ dictionary, 628 already discovered, ~611 not anywhere yet. After the merge/impor
 verify the missing forms (suggestions can be wrong), generate entries for them with a few-shot prompt, add via the API, include in
 the next seed update. List: data/discovery/rejected_with_corrections.json.
 
+### [ ] Check all words for non-Bengali characters — 144
+After the merge/import/dump round: scan every ACTIVE word (spelling, meaning, example, pronunciation, synonyms, antonyms) for non-Bengali
+characters (other scripts, Latin, digits, odd symbols; ZWJ/ZWNJ and hyphen/space/punctuation are legitimate). The API only checks the
+spelling for some scripts. Report counts + examples first, decide the fix policy, make it a gate before each seed update.
+
 ### [ ] Data bug: Unicode-form duplicates in Words — #140
 Deferred. 2,113 words are stored in more than one Unicode form of ড় ঢ় য় (2,136 extra entries; 107,908 → 105,772
 after NFC). They are **not copies** — 1,739 of 2,090 pairs have completely different meanings — so the fix is a
