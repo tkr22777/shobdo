@@ -116,6 +116,22 @@ mongorestore \
 
 | Snapshot | Words | Date | Notes |
 |----------|-------|------|-------|
-| `Dictionary.gz` (seed) | 107,908 | 2026-03-20 | Post foreign-script cleanup |
-| `snapshots/2026-03-20_15-55-04_post-foreign-script-cleanup` | 107,908 | 2026-03-20 | Source of current seed |
+| `Dictionary.gz` (seed) | 144,609 | 2026-11-30 | Previous seed + 36,701 words found by Gemini (gap discovery, #87) |
+| `snapshots/2026-11-30_14-38-02_add-discovered-words` | 144,609 | 2026-11-30 | Source of current seed (not committed) |
+| `snapshots/2026-03-20_15-55-04_post-foreign-script-cleanup` | 107,908 | 2026-03-20 | Previous seed |
 | `snapshots/atlas_post_upload.gz` | 107,943 | 2026-03-05 | Pre-cleanup reference |
+
+### What the 2026-11-30 seed added
+
+36,701 words (39,997 meanings) were added to the 107,908 previous words, through the REST API of a
+local backend. They were proposed by `gemini-4-argon` for each gap in the dictionary, then judged
+`real` (high or medium confidence) by a second Gemini prompt with hidden controls. Each has a meaning,
+part of speech, example sentence, synonyms and antonyms. They are not human-reviewed.
+
+Known caveats:
+- Spellings are NFC. ড় ঢ় য় are stored as base letter + nukta, but the site's phonetic keyboard types
+  the precomposed form and lookups match exactly, so about 17% of the new words are hard to find until
+  spellings are normalised on lookup (#140).
+- ~11% of the discovered words were flagged invented / misspelling / proper noun by the checker and were
+  not imported; 5,850 more were never checked. A checker can be wrong in both directions.
+- The older part still contains the Unicode-form duplicates described in #140.
