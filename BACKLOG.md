@@ -49,7 +49,9 @@ discovered_words.json. **Flash-lite part redone with Argon (2026-11-30)**: flash
 and rerun with Argon: 22,451 words (24.2/range, 5.1x flash-lite's 4,381). Argon re-found 50% of the flash words the verifier
 called 'real' but only 1% of those it called 'invented' — independent support for the verdicts. All 2,116 ranges are now
 Argon: 50,285 candidate words / 54,267 entries in discovered_words.json (+48% on the 105,772-word dictionary). The
-22,451 new-part words are NOT verified yet (candidates.json/verify results still describe the earlier 27,835).
+redone-part words are 74% verified (16,600 of 22,450): real 84%, bad (invented/misspelling/proper noun) 10% — same as the first
+part (82% / 11%). The last 5,850 words (alphabetical tail, 'রেখামালা'..'৯০') are NOT verified: the API returns 402
+'prepayment credits are depleted' — top up in AI Studio, then rerun `verify_words.py` (it skips judged words).
 **Verification pass done** (Argon with a different prompt, 200 words/call, hidden controls; nothing removed —
 data/discovery/verify/<model>/, candidates in candidates.json). Checker reliability: it rejects 99% of corrupted fake
 words but calls only 51% of REAL dictionary entries 'real' (the rest: inflected 21%, not_idiom 16%, misspelling 6%,
