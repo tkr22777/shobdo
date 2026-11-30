@@ -85,7 +85,7 @@ poetry run python src/store/snapshot.py --label <descriptive-label>
 # 2. Copy the new snapshot over the committed seed
 cp data/mongodump/snapshots/<snapshot-id>/Dictionary.gz data/mongodump/Dictionary.gz
 
-# 3. Commit Dictionary.gz to git
+# 3. Commit Dictionary.gz (tracked by Git LFS: install it once with `git lfs install`)
 git add data/mongodump/Dictionary.gz
 git commit -m "data: update committed seed — <reason>"
 ```
@@ -116,6 +116,26 @@ mongorestore \
 
 | Snapshot | Words | Date | Notes |
 |----------|-------|------|-------|
-| `Dictionary.gz` (seed) | 107,908 | 2026-03-20 | Post foreign-script cleanup |
-| `snapshots/2026-03-20_15-55-04_post-foreign-script-cleanup` | 107,908 | 2026-03-20 | Source of current seed |
+| `Dictionary.gz` (seed, **Git LFS**) | 147,544 active (+2,136 soft-deleted) | 2026-11-30 | Unicode duplicates merged (#140) + 41,772 words found by Gemini (#87) |
+| `snapshots/2026-11-30_18-10-38_merge-unicode-add-discovered` | 147,544 active | 2026-11-30 | Source of current seed (not committed) |
+| `snapshots/2026-03-20_15-55-04_post-foreign-script-cleanup` | 107,908 | 2026-03-20 | Previous seed (not committed) |
 | `snapshots/atlas_post_upload.gz` | 107,943 | 2026-03-05 | Pre-cleanup reference |
+
+### Git LFS
+
+`Dictionary.gz` is stored with **Git LFS** (see `.gitattributes`), so each seed update adds a small pointer to git history instead of
+~30 MB. Install it before cloning (`brew install git-lfs && git lfs install`); without it the file is a tiny text pointer and
+`mongorestore` fails. After cloning without LFS run `git lfs pull`.
+
+### What the 2026-11-30 seed contains
+
+- **147,544 active words** = the 107,908 previous words, minus 2,136 entries merged away, plus **41,772 words** added.
+- **Unicode duplicates merged (#140):** words stored in both forms of ড় ঢ় য় (precomposed vs nukta) were merged into one entry
+  (union of the meanings; synonyms/antonyms unioned); the extra 2,136 documents are kept with `status: DELETED` (the app ignores them).
+  All text (spellings, meanings, examples, synonyms, antonyms) is NFC. The backend normalises lookups to NFC (PR #142).
+- **41,772 words (45,478 meanings) added** through the REST API of a local backend: proposed by `gemini-4-argon` for every gap of the
+  dictionary, then judged `real` (high/medium confidence) by a second Gemini prompt with hidden controls. Each has a meaning, part of
+  speech, example sentence, synonyms and antonyms. They are **not human-reviewed**.
+- Known gaps: ~11% of the discovered words were flagged invented/misspelling/proper noun and were not imported; a check of every word
+  for non-Bengali characters (#144), a static pass for missing reciprocal synonyms (#145) and the corrected spellings suggested for
+  rejected words (#143) are still to do.

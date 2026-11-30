@@ -22,6 +22,10 @@ Shobdo ("শব্দ", meaning "word" in Bangla) is a modern dictionary applica
 - [Node.js](https://nodejs.org/) 18+ and npm (to build the frontend)
 - `make`
 
+### 0. Install Git LFS
+
+The MongoDB seed (`data/mongodump/Dictionary.gz`) is stored with Git LFS: `brew install git-lfs && git lfs install` **before** cloning (or run `git lfs pull` afterwards).
+
 ### 1. Copy the environment template
 
 ```bash
@@ -81,7 +85,7 @@ This will:
 
 The app will be available at **http://localhost:32779**
 
-MongoDB data (42,545 words) is restored automatically on first startup.
+MongoDB data (147,544 words) is restored automatically on first startup.
 
 ### 6. Stop the stack
 
