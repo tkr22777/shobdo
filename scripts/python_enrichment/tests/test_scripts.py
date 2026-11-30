@@ -176,3 +176,56 @@ def test_non_array_answer_is_a_failure_not_a_file(monkeypatch):
     answer = json.dumps([entry("অতি")], ensure_ascii=False)
     monkeypatch.setattr(query_prefix_sets, "ask_json", lambda c, sys_p, usr_p: answer)
     assert query_prefix_sets.query_set(object(), s) == (7, [entry("অতি")])
+
+
+def test_parallelism_doubles_after_a_clean_batch_up_to_the_ceiling():
+    assert query_prefix_sets.next_workers(10, failed=0, max_workers=40) == 20
+    assert query_prefix_sets.next_workers(20, failed=0, max_workers=40) == 40
+    assert query_prefix_sets.next_workers(40, failed=0, max_workers=40) == 40
+
+
+def test_parallelism_halves_after_a_batch_with_failures_but_never_below_one():
+    assert query_prefix_sets.next_workers(40, failed=1, max_workers=40) == 20
+    assert query_prefix_sets.next_workers(1, failed=3, max_workers=40) == 1
+
+
+def test_the_raw_answer_is_saved_next_to_the_cleaned_one(tmp_path, monkeypatch):
+    sets_file = generate(tmp_path, monkeypatch)
+    answer = [
+        entry("অক"),
+        entry("অতি"),
+        None,
+    ]  # "অক" exists, None is junk: both survive in raw only
+    monkeypatch.setattr(
+        query_prefix_sets,
+        "query_set",
+        lambda client, s: (s["index"], answer if s["index"] == 0 else []),
+    )
+    query(tmp_path, monkeypatch, sets_file)
+
+    raw_files = sorted((tmp_path / "missing").glob("*/raw/range_*.json"))
+    assert [f.name for f in raw_files] == [
+        "range_0000.json",
+        "range_0001.json",
+        "range_0002.json",
+    ]
+    assert json.loads(raw_files[0].read_text(encoding="utf-8")) == answer
+    assert words_in(range_files(tmp_path)["range_0000.json"]) == ["অতি"]  # cleaned
+
+
+def test_the_ramp_up_runs_every_range_exactly_once(tmp_path, monkeypatch):
+    sets_file = generate(
+        tmp_path, monkeypatch, words=[f"শব্দ{i:02d}" for i in range(30)], size=1
+    )
+    asked = []
+
+    def record(client, s):
+        asked.append(s["index"])
+        return s["index"], []
+
+    monkeypatch.setattr(query_prefix_sets, "query_set", record)
+    query(tmp_path, monkeypatch, sets_file, "--threads", "1", "--max-threads", "8")
+    assert sorted(asked) == list(
+        range(30)
+    )  # batches of 1, 2, 4, 8, ... cover everything once
+    assert len(range_files(tmp_path)) == 30

@@ -29,8 +29,7 @@ All backend + frontend plumbing is done. Just needs real credentials:
 
 ### [ ] Word discovery script — #87
 Redesigned: ranges are now contiguous and gap-free (NFC + code-point order, each range ends where
-the next begins, set size 150, local dataset only). Model `gemini-3.5-flash-lite` (3.8-flash was
-overloaded; 2.5 models are gone). Each range's missing words go to their own file; `--combine` merges them.
+the next begins, set size 50, local dataset only). Model `gemini-4-argon` (chosen after the model comparison below). Each range's missing words go to their own file; `--combine` merges them.
 **Full run not done yet** — next: data cleaning (#140, deferred), then
 `--preview` the ranges, try 1–2 ranges, check the prompt doesn't pad, then the full run (~700 ranges).
 Phrases/idioms are in. Hold-out recall tests (hide 20% of a span, see what the model rediscovers): smaller ranges
@@ -41,7 +40,8 @@ gemini-4-argon 38.1%**. Time/call: 2 s, 2 s, 18 s, 131 s, 34 s; 3.8-flash burns 
 Stronger models also add many more "extras" (not in the dictionary), some invented or compositional (e.g. kritrim X);
 agreement across runs separates them: hidden words were found by >=2 of 3 runs 81-92% of the time vs 41-57% for
 extras → keep only words proposed in >=2 passes (or add a verification pass). Argon intro price ($2/$10 per M tokens)
-ends 2026-11-30 ($4/$20 after). make_client's 30 s timeout is too short for these models. Set size is still 150.
+ends 2026-11-30 ($4/$20 after). Timeout raised to 180 s. **First full run started 2026-11-30**: Argon, 50-word ranges (2,116), 10 parallel calls,
+doubling after each clean batch (max 40), raw + cleaned answers saved per range; verify for made-up words afterwards.
 
 ### [ ] Data bug: Unicode-form duplicates in Words — #140
 Deferred. 2,113 words are stored in more than one Unicode form of ড় ঢ় য় (2,136 extra entries; 107,908 → 105,772

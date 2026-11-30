@@ -10,9 +10,12 @@ Run from scripts/python_enrichment/:
     poetry run python src/discovery/query_prefix_sets.py --preview-prompt 0   # no API call
     poetry run python src/discovery/query_prefix_sets.py --limit 3            # try 3 ranges
     poetry run python src/discovery/query_prefix_sets.py                      # all (resumable)
+  Parallelism starts at --threads (10); a batch with no failures doubles it for the next
+  batch (up to --max-threads, 40), a batch with failures halves it.
     poetry run python src/discovery/query_prefix_sets.py --combine            # merge, no API call
 
 Per-range files: data/discovery/missing/<layout-id>/range_0007.json  ->  [entry, ...]
+  raw/range_0007.json holds the model's answer exactly as returned (before cleaning).
   <layout-id> is a fingerprint of the range boundaries, so a different layout gets a
   fresh folder. A range with a file is done (resume); a failed range has no file and
   is retried next run. An empty array means "queried, nothing missing".
@@ -23,7 +26,7 @@ Combined file:   data/discovery/discovered_words.json  ->  {word: [entry, ...]},
 import argparse
 import json
 import sys
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -40,7 +43,12 @@ from utils import load_json, save_json  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-LOG_EVERY = 25
+
+def next_workers(workers: int, failed: int, max_workers: int) -> int:
+    """Adaptive parallelism: double after a clean batch, halve after a batch with failures."""
+    if failed:
+        return max(1, workers // 2)
+    return min(max_workers, workers * 2)
 
 
 def query_set(client, s: dict) -> tuple[int, list | None]:
@@ -66,7 +74,12 @@ def main():
     parser.add_argument(
         "--limit", type=int, default=0, help="Max ranges this run (0 = all)"
     )
-    parser.add_argument("--threads", type=int, default=10)
+    parser.add_argument(
+        "--threads", type=int, default=10, help="Parallel calls in the first batch"
+    )
+    parser.add_argument(
+        "--max-threads", type=int, default=40, help="Ceiling for the ramp-up"
+    )
     parser.add_argument("--preview-prompt", type=int, default=-1, metavar="INDEX")
     parser.add_argument(
         "--combine", action="store_true", help="Merge range files; no API call"
@@ -86,6 +99,7 @@ def main():
 
     layout_id = boundaries_fingerprint([s["range_start"] for s in sets])
     out_dir = Path(args.out_dir) / layout_id
+    raw_dir = out_dir / "raw"
 
     if args.combine:
         files = sorted(out_dir.glob("range_*.json"))
@@ -107,18 +121,29 @@ def main():
     )
 
     client = make_client()
-    errors = 0
-    with ThreadPoolExecutor(max_workers=args.threads) as pool:
-        futures = [pool.submit(query_set, client, s) for s in todo]
-        for n, future in enumerate(as_completed(futures), 1):
-            index, raw = future.result()
-            if raw is None:
-                errors += 1
-                continue
-            save_json(range_file(index), clean_entries(raw, existing))
-            if n % LOG_EVERY == 0:
-                logger.info(f"[{n}/{len(todo)}] errors: {errors}")
-    logger.info(f"Done. Queried {len(todo) - errors} ranges | errors: {errors}")
+    workers, failed_total, done = args.threads, 0, 0
+    with ThreadPoolExecutor(max_workers=args.max_threads) as pool:
+        while todo:
+            batch, todo = todo[:workers], todo[workers:]
+            failed = 0
+            for index, raw in pool.map(lambda s: query_set(client, s), batch):
+                if raw is None:
+                    failed += 1
+                    continue
+                save_json(
+                    raw_dir / range_file(index).name, raw
+                )  # the model's answer, as returned
+                save_json(range_file(index), clean_entries(raw, existing))
+                done += 1
+            failed_total += failed
+            logger.info(
+                f"batch of {len(batch)}: {failed} failed | done {done}, left {len(todo)} "
+                f"| next batch {next_workers(workers, failed, args.max_threads)} parallel"
+            )
+            workers = next_workers(workers, failed, args.max_threads)
+    logger.info(
+        f"Done. Queried {done} ranges | failed (will retry next run): {failed_total}"
+    )
 
 
 if __name__ == "__main__":

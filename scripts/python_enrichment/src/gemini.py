@@ -18,11 +18,11 @@ _HARM_CATEGORIES = [
 
 
 def make_client() -> genai.Client:
-    """30s per request; quota/overload errors (429/5xx) are retried with backoff."""
+    """180s per request (thinking models are slow); 429/5xx are retried with backoff."""
     return genai.Client(
         api_key=settings.GEMINI_API_KEY,
         http_options=types.HttpOptions(
-            timeout=30_000,
+            timeout=180_000,
             retry_options=types.HttpRetryOptions(
                 attempts=5,
                 initial_delay=10,

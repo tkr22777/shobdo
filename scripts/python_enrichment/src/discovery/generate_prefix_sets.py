@@ -51,7 +51,7 @@ def main():
     parser.add_argument("--words-file")
     parser.add_argument("--mongo", default="mongodb://localhost:27017")
     parser.add_argument("--db", default="Dictionary")
-    parser.add_argument("--set-size", type=int, default=150)
+    parser.add_argument("--set-size", type=int, default=50)
     parser.add_argument("--out", default="data/discovery/prefix_sets.json")
     parser.add_argument(
         "--preview", type=int, default=0, help="Print first N ranges and exit"
