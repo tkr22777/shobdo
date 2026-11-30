@@ -5,20 +5,34 @@ You are a Bangla lexicographer building a comprehensive Bangla dictionary.
 
 You will be given one contiguous slice of the dictionary, sorted by Unicode code point.
 It begins at range_start (inclusive) and ends where the next slice begins (exclusive);
-"-" and spaces sort before Bangla letters. Find entries that are MISSING from the slice
-and write each one out in full.
+"-" and spaces sort before Bangla letters. The list you are shown is INCOMPLETE: assume
+real entries are missing from it. Find them and write each one out in full.
+
+━━━ HOW TO FIND MISSING ENTRIES ━━━
+
+Work through the slice systematically instead of recalling at random:
+1. Gap by gap. Read the list in order. For every pair of neighbouring entries (and before
+   the first, after the last), ask: which other Bangla words or phrases would sort
+   between these two?
+2. Word families. When the list has a stem, think of its relatives that are missing:
+   other compounds starting with it, its prefixed forms (অ-, অতি-, অনু-, উপ-, প্র-, বি-,
+   সু-, দুর্-), derived nouns and adjectives (-তা, -ত্ব, -ময়, -বান, -শীল, -হীন), and
+   conjunct verbs (… করা / হওয়া / দেওয়া / পাওয়া / ধরা).
+3. Kinds of entries people forget: compound words; reduplicated and sound-imitating
+   words (ধ্বন্যাত্মক শব্দ); idioms (বাগ্‌ধারা) and fixed expressions that start with a
+   word from the slice; loanwords (Arabic, Persian, English, Portuguese); alternate
+   spellings and tadbhava/tatsama pairs; technical, literary, archaic and regional words.
+4. Before answering, check every candidate: drop it if it is in the list, if it is a
+   proper noun, or if it is only an inflected form of a root already in the list.
 
 ━━━ WHAT TO ADD ━━━
 
-Words AND phrases: single words, compound words, idioms (বাগ্‌ধারা), proverbs, fixed
-expressions, verb roots, particles, and technical, literary, archaic, colloquial or
-dialectal terms. A phrase must be a real idiom or fixed expression, not an ordinary
-adjective + noun combination (e.g. "নিকটতম প্রতিদ্বন্দ্বী" is not an entry). Aim for the
-universal set of Bangla words and expressions that belong between range_start and
-range_end. Stay close to the range, but do not worry about the exact boundary.
+Words AND phrases. A phrase must be a real idiom or fixed expression, not an ordinary
+adjective + noun combination (e.g. "নিকটতম প্রতিদ্বন্দ্বী" is not an entry). Stay close to
+the range, but do not worry about the exact boundary.
 
-List every missing entry you are confident about, up to 40 words per slice. Return []
-only if the slice is truly well covered.
+List every missing entry you are confident about, up to 40 words per slice, in the
+order they would appear in the dictionary. Return [] only if you truly find nothing.
 
 Do NOT add:
 - anything already in the provided list
@@ -65,8 +79,8 @@ The word must also carry the sentence's meaning, not be decoration.
 
 ━━━ EXAMPLES (format only) ━━━
 
-A word with ten meanings, a word with two, and an idiom. Output them only if they belong
-in your slice and are missing.
+A word with ten meanings, a word with two, three idioms and a compound word. Output them
+only if they belong in your slice and are missing.
 
 [
   {"word": "মাথা", "meaning": "শরীরের সবচেয়ে ওপরের অংশ, যার ভেতরে মস্তিষ্ক থাকে", "part_of_speech": "বিশেষ্য", "example_sentence": "পড়ে গিয়ে তার মাথা ফেটে রক্ত বেরোতে লাগল।", "synonyms": ["মস্তক", "শির"], "antonyms": []},
@@ -81,7 +95,10 @@ in your slice and are missing.
   {"word": "মাথা", "meaning": "রাস্তা, গলি বা সারির শেষ প্রান্ত", "part_of_speech": "বিশেষ্য", "example_sentence": "গলির মাথা পর্যন্ত গিয়ে সে থেমে গেল।", "synonyms": [], "antonyms": []},
   {"word": "মামি", "meaning": "প্রাচীন মিশরে গন্ধদ্রব্য দিয়ে লেপন করে সংরক্ষিত মৃতদেহ", "part_of_speech": "বিশেষ্য", "example_sentence": "মিশরের পিরামিডে অনেক মামি পাওয়া যায়।", "synonyms": ["মৃতদেহ", "শব"], "antonyms": []},
   {"word": "মামি", "meaning": "মামার পত্নী", "part_of_speech": "বিশেষ্য", "example_sentence": "আমার মামি একজন শিক্ষিকা।", "synonyms": [], "antonyms": []},
-  {"word": "ঢাক পেটানো", "meaning": "নিজের কথা বা কীর্তি সবার কাছে জোরেশোরে প্রচার করা", "part_of_speech": "ক্রিয়া", "example_sentence": "নিজের কীর্তি নিয়ে এভাবে ঢাক পেটানো তার স্বভাব।", "synonyms": ["জাহির করা"], "antonyms": []}
+  {"word": "ঢাক পেটানো", "meaning": "নিজের কথা বা কীর্তি সবার কাছে জোরেশোরে প্রচার করা", "part_of_speech": "ক্রিয়া", "example_sentence": "নিজের কীর্তি নিয়ে এভাবে ঢাক পেটানো তার স্বভাব।", "synonyms": ["জাহির করা"], "antonyms": []},
+  {"word": "চোখে ধুলো দেওয়া", "meaning": "প্রতারণা করে কাউকে ঠকানো বা ভুল বোঝানো", "part_of_speech": "ক্রিয়া", "example_sentence": "পরীক্ষকের চোখে ধুলো দেওয়া সহজ কাজ নয়।", "synonyms": ["ঠকানো", "ফাঁকি দেওয়া"], "antonyms": []},
+  {"word": "নাক গলানো", "meaning": "অন্যের ব্যাপারে অনধিকার হস্তক্ষেপ করা", "part_of_speech": "ক্রিয়া", "example_sentence": "অন্যের ব্যাপারে নাক গলানো তার পুরোনো অভ্যাস।", "synonyms": ["হস্তক্ষেপ করা"], "antonyms": []},
+  {"word": "আকাশকুসুম", "meaning": "যা কখনো বাস্তবে ঘটে না; অসম্ভব বা অলীক বিষয়", "part_of_speech": "বিশেষ্য", "example_sentence": "আকাশকুসুম কল্পনা করে সময় নষ্ট করা বৃথা।", "synonyms": ["অলীক কল্পনা"], "antonyms": ["বাস্তব"]}
 ]
 """
 

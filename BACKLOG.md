@@ -33,13 +33,15 @@ the next begins, set size 150, local dataset only). Model `gemini-3.5-flash-lite
 overloaded; 2.5 models are gone). Each range's missing words go to their own file; `--combine` merges them.
 **Full run not done yet** — next: data cleaning (#140, deferred), then
 `--preview` the ranges, try 1–2 ranges, check the prompt doesn't pad, then the full run (~700 ranges).
-Phrases/idioms are in. Recall test (hide 20% of a span, see what the model rediscovers): 450-word ranges 0.8%,
-150-word 2.2%, 75-word 7.8% per run (two runs merged: 1.1% / 3.3% / 11.7%) — **smaller ranges find more**, and
-repeat passes help (high run-to-run variance). Second test on 200-word spans (per pass): 200 → 4.0%, 100 → 6.5%,
-50 → 7.5%, 40 → 11%, 25 → 12.5%; 3 passes at 25 → 22.5% (small sample, ±5 pts). But the 1.7k-token system prompt
-dominates cost, so recall per token is flat/inverted: next idea is several small ranges per request, or a
-shorter/cached prompt. Set size is still 150 in code. **Billing:** 12/120 calls failed with 402 "prepayment
-credits are depleted" — check AI Studio billing before the full run. 429/5xx now retry with backoff.
+Phrases/idioms are in. Hold-out recall tests (hide 20% of a span, see what the model rediscovers): smaller ranges
+find more (flash-lite: 450w 0.8% → 75w 7.8% → 25w ~12%) and repeat passes help (high run-to-run variance).
+**Model comparison** (5 groups, same hidden words, ranges of 100 and 25): flash-lite old prompt 10.2%, new prompt
+9.8% (the prompt change did nothing at default thinking), flash-lite + thinking HIGH 14.8%, **gemini-3.8-flash 32.1%,
+gemini-4-argon 38.1%**. Time/call: 2 s, 2 s, 18 s, 131 s, 34 s; 3.8-flash burns ~12.7k thinking tokens/call.
+Stronger models also add many more "extras" (not in the dictionary), some invented or compositional (e.g. kritrim X);
+agreement across runs separates them: hidden words were found by >=2 of 3 runs 81-92% of the time vs 41-57% for
+extras → keep only words proposed in >=2 passes (or add a verification pass). Argon intro price ($2/$10 per M tokens)
+ends 2026-11-30 ($4/$20 after). make_client's 30 s timeout is too short for these models. Set size is still 150.
 
 ### [ ] Data bug: Unicode-form duplicates in Words — #140
 Deferred. 2,113 words are stored in more than one Unicode form of ড় ঢ় য় (2,136 extra entries; 107,908 → 105,772
