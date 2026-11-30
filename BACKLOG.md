@@ -82,6 +82,12 @@ After the merge/import/dump round. No AI: if A lists B and B does not list A, pr
 words), 102,976 antonym; plus ~69k synonym targets that are not words (candidate headwords, see #143 pipeline). Source is noisy
 (e.g. দীর্ঘ -> 'উট'), so: report-first, tiers, human spot-check before applying anything.
 
+### [ ] Clean up intermediary/analysis files — 146
+LAST in the queue, after the DB is clean and #143/#144/#145 are done (they still need some of the data). Delete only what this work created,
+from an explicit list approved first: scripts/python_enrichment/data/discovery (~190 MB of the 783 MB in data/, ~6.7k files in Dropbox),
+older snapshots, /tmp scripts/logs and the /tmp/shobdo-nfc worktree, the shobdo-data-mongo container, merged local branches; decide about
+~/shobdo-analytics-private (visitor IPs). Never touch the supabase_* containers (another project). Optionally archive results outside Dropbox first.
+
 ### [ ] Data bug: Unicode-form duplicates in Words — #140
 Deferred. 2,113 words are stored in more than one Unicode form of ড় ঢ় য় (2,136 extra entries; 107,908 → 105,772
 after NFC). They are **not copies** — 1,739 of 2,090 pairs have completely different meanings — so the fix is a
