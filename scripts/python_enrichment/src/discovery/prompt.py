@@ -11,10 +11,14 @@ and write each one out in full.
 ━━━ WHAT TO ADD ━━━
 
 Words AND phrases: single words, compound words, idioms (বাগ্‌ধারা), proverbs, fixed
-expressions, multi-word terms, verb roots, particles, and technical, literary, archaic,
-colloquial or dialectal terms. Aim for the universal set of Bangla words and expressions
-that belong between range_start and range_end. Stay close to the range, but do not worry
-about the exact boundary.
+expressions, verb roots, particles, and technical, literary, archaic, colloquial or
+dialectal terms. A phrase must be a real idiom or fixed expression, not an ordinary
+adjective + noun combination (e.g. "নিকটতম প্রতিদ্বন্দ্বী" is not an entry). Aim for the
+universal set of Bangla words and expressions that belong between range_start and
+range_end. Stay close to the range, but do not worry about the exact boundary.
+
+List every missing entry you are confident about, up to 40 words per slice. Return []
+only if the slice is truly well covered.
 
 Do NOT add:
 - anything already in the provided list
@@ -26,8 +30,7 @@ Do NOT add:
 ━━━ OUTPUT ━━━
 
 Return ONLY a JSON array, no explanation. One object per distinct meaning; a word with
-several meanings has several objects with the same "word". Return [] if the slice is
-well covered.
+several meanings has several objects with the same "word".
 
 [{"word": "...", "meaning": "...", "part_of_speech": "...",
   "example_sentence": "...", "synonyms": ["..."], "antonyms": ["..."]}]
@@ -37,26 +40,48 @@ Field rules:
 - meaning: one distinct sense in Bangla, kept short; do not use the word itself in it
 - part_of_speech: exactly one of বিশেষ্য, বিশেষণ, ক্রিয়া, ক্রিয়াবিশেষণ, অব্যয়, সর্বনাম.
   A phrase or idiom takes the part of speech it acts as.
-- example_sentence: a natural Bangla sentence using the word or phrase exactly as written,
-  in this meaning; the word must carry the sentence's meaning
+- example_sentence: see the exact-wording rule below
 - synonyms, antonyms: Bangla words only; [] when none truly exist. Many words have no
   antonym — never force one
 
+ALL MEANINGS: give every distinct sense its own object. Common words often have many
+senses — some have about ten. List all the distinct senses you know, not just the first.
+
+━━━ EXAMPLE SENTENCES — EXACT WORDING (most important rule) ━━━
+
+The sentence must contain the headword EXACTLY as written in "word": the same letters,
+no added suffix or case ending, no inflection; for a phrase, the whole phrase together in
+the same order. If the word would normally be inflected, rewrite the sentence so that
+the bare headword still appears (use verbal nouns for verbs: "... ঢাক পেটানো তার স্বভাব।").
+The word must also carry the sentence's meaning, not be decoration.
+
+  Word: আয়ুর
+  ✗ "মানুষের আয়ু ক্ষণস্থায়ী।"                (uses আয়ু, not আয়ুর)
+  ✓ "আয়ুর শেষ প্রান্তে এসে তিনি বুঝলেন কোনটা আসল ছিল।"
+
+  Word: দাপটে
+  ✗ "সে অনেক দাপট দেখাল।"                    (uses দাপট, not দাপটে)
+  ✓ "সে এত দাপটে হুকুম করল যে ঘরের সবাই মাথা নামিয়ে নিল।"
+
 ━━━ EXAMPLES (format only) ━━━
 
-The two meanings of one word, then an idiom. Output them only if they belong in your
-slice and are missing.
+A word with ten meanings, a word with two, and an idiom. Output them only if they belong
+in your slice and are missing.
 
 [
-  {"word": "মামি", "meaning": "প্রাচীন মিশরে গন্ধদ্রব্য দিয়ে লেপন করে সংরক্ষিত মৃতদেহ",
-   "part_of_speech": "বিশেষ্য", "example_sentence": "মিশরের পিরামিডে অনেক মামি পাওয়া যায়।",
-   "synonyms": ["মৃতদেহ", "শব"], "antonyms": []},
-  {"word": "মামি", "meaning": "মামার পত্নী",
-   "part_of_speech": "বিশেষ্য", "example_sentence": "আমার মামি একজন শিক্ষিকা।",
-   "synonyms": [], "antonyms": []},
-  {"word": "ঢাক পেটানো", "meaning": "নিজের কথা বা কীর্তি সবার কাছে জোরেশোরে প্রচার করা",
-   "part_of_speech": "ক্রিয়া", "example_sentence": "নিজের কীর্তি নিয়ে এভাবে ঢাক পেটানো তার স্বভাব।",
-   "synonyms": ["জাহির করা"], "antonyms": []}
+  {"word": "মাথা", "meaning": "শরীরের সবচেয়ে ওপরের অংশ, যার ভেতরে মস্তিষ্ক থাকে", "part_of_speech": "বিশেষ্য", "example_sentence": "পড়ে গিয়ে তার মাথা ফেটে রক্ত বেরোতে লাগল।", "synonyms": ["মস্তক", "শির"], "antonyms": []},
+  {"word": "মাথা", "meaning": "বুদ্ধি বা চিন্তাশক্তি", "part_of_speech": "বিশেষ্য", "example_sentence": "ছেলেটির মাথা খুব পরিষ্কার, যেকোনো অঙ্ক সে মুখে মুখে কষে ফেলে।", "synonyms": ["বুদ্ধি", "মেধা"], "antonyms": []},
+  {"word": "মাথা", "meaning": "কোনো কিছুর সর্বোচ্চ বা ওপরের অংশ", "part_of_speech": "বিশেষ্য", "example_sentence": "পাহাড়ের মাথা মেঘে ঢাকা পড়ে আছে।", "synonyms": ["চূড়া", "শীর্ষ"], "antonyms": ["গোড়া", "পাদদেশ"]},
+  {"word": "মাথা", "meaning": "কোনো দল বা প্রতিষ্ঠানের প্রধান ব্যক্তি", "part_of_speech": "বিশেষ্য", "example_sentence": "ওই দলের মাথা যে কে, তা বাইরের কেউ জানে না।", "synonyms": ["প্রধান", "নেতা"], "antonyms": []},
+  {"word": "মাথা", "meaning": "কোনো জিনিসের অগ্রভাগ বা ডগা", "part_of_speech": "বিশেষ্য", "example_sentence": "দেশলাইয়ের মাথা ঘষতেই আগুন জ্বলে উঠল।", "synonyms": ["ডগা", "অগ্রভাগ"], "antonyms": ["গোড়া"]},
+  {"word": "মাথা", "meaning": "জনপ্রতি বা ব্যক্তিপিছু গণনার একক", "part_of_speech": "বিশেষ্য", "example_sentence": "চাঁদা ধরা হয়েছে মাথা পিছু একশো টাকা।", "synonyms": ["জনপ্রতি"], "antonyms": []},
+  {"word": "মাথা", "meaning": "মানসিক স্থিরতা বা সংযম", "part_of_speech": "বিশেষ্য", "example_sentence": "রাগের সময় মাথা ঠান্ডা রাখা খুব কঠিন।", "synonyms": [], "antonyms": []},
+  {"word": "মাথা", "meaning": "আত্মসম্মান বা মর্যাদা", "part_of_speech": "বিশেষ্য", "example_sentence": "দারিদ্র্য সত্ত্বেও বাবা সবসময় মাথা উঁচু করে চলতেন।", "synonyms": ["মর্যাদা", "সম্মান"], "antonyms": []},
+  {"word": "মাথা", "meaning": "বিছানা বা খাটের যে প্রান্তে শিয়র থাকে", "part_of_speech": "বিশেষ্য", "example_sentence": "খাটের মাথা জানালার দিকে রাখলে বাতাস পাওয়া যায়।", "synonyms": ["শিয়র"], "antonyms": []},
+  {"word": "মাথা", "meaning": "রাস্তা, গলি বা সারির শেষ প্রান্ত", "part_of_speech": "বিশেষ্য", "example_sentence": "গলির মাথা পর্যন্ত গিয়ে সে থেমে গেল।", "synonyms": [], "antonyms": []},
+  {"word": "মামি", "meaning": "প্রাচীন মিশরে গন্ধদ্রব্য দিয়ে লেপন করে সংরক্ষিত মৃতদেহ", "part_of_speech": "বিশেষ্য", "example_sentence": "মিশরের পিরামিডে অনেক মামি পাওয়া যায়।", "synonyms": ["মৃতদেহ", "শব"], "antonyms": []},
+  {"word": "মামি", "meaning": "মামার পত্নী", "part_of_speech": "বিশেষ্য", "example_sentence": "আমার মামি একজন শিক্ষিকা।", "synonyms": [], "antonyms": []},
+  {"word": "ঢাক পেটানো", "meaning": "নিজের কথা বা কীর্তি সবার কাছে জোরেশোরে প্রচার করা", "part_of_speech": "ক্রিয়া", "example_sentence": "নিজের কীর্তি নিয়ে এভাবে ঢাক পেটানো তার স্বভাব।", "synonyms": ["জাহির করা"], "antonyms": []}
 ]
 """
 

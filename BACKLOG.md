@@ -33,7 +33,10 @@ the next begins, set size 150, local dataset only). Model `gemini-3.5-flash-lite
 overloaded; 2.5 models are gone). Each range's missing words go to their own file; `--combine` merges them.
 **Full run not done yet** — next: data cleaning (#140, deferred), then
 `--preview` the ranges, try 1–2 ranges, check the prompt doesn't pad, then the full run (~700 ranges).
-Open: should phrases (~20% of entries are multi-word) be suggested, or single words only?
+Phrases/idioms are in. Recall test (hide 20% of a span, see what the model rediscovers): 450-word ranges 0.8%,
+150-word 2.2%, 75-word 7.8% per run (two runs merged: 1.1% / 3.3% / 11.7%) — **smaller ranges find more**, and
+repeat passes help (high run-to-run variance). Set size is still 150 in code; decide after testing 25–50 and
+multi-pass. Free-tier quota (429) hit at 2 concurrent calls: needs backoff for the full run.
 
 ### [ ] Data bug: Unicode-form duplicates in Words — #140
 Deferred. 2,113 words are stored in more than one Unicode form of ড় ঢ় য় (2,136 extra entries; 107,908 → 105,772

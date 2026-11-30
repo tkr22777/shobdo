@@ -34,3 +34,20 @@ def test_system_prompt_names_every_key_of_a_cleaned_entry():
 def test_system_prompt_asks_for_phrases_and_an_array():
     assert "idioms" in SYSTEM_PROMPT and "phrases" in SYSTEM_PROMPT.lower()
     assert "JSON array" in SYSTEM_PROMPT
+
+
+def test_prompt_examples_are_valid_json_with_the_exact_headword_in_each_sentence():
+    import json
+    import unicodedata
+
+    block = SYSTEM_PROMPT[SYSTEM_PROMPT.index("[\n  {") : SYSTEM_PROMPT.rindex("]") + 1]
+    examples = json.loads(block)
+    assert len({e["word"] for e in examples}) >= 3
+    assert (
+        max(
+            sum(e["word"] == w for e in examples) for w in {e["word"] for e in examples}
+        )
+        >= 10
+    )
+    nfc = lambda s: unicodedata.normalize("NFC", s)  # noqa: E731
+    assert all(nfc(e["word"]) in nfc(e["example_sentence"]) for e in examples)
