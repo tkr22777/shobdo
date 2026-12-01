@@ -85,7 +85,7 @@ This will:
 
 The app will be available at **http://localhost:32779**
 
-MongoDB data (147,544 words) is restored automatically on first startup.
+MongoDB data (148,075 words) is restored automatically on first startup.
 
 ### 6. Stop the stack
 
