@@ -23,7 +23,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from pymongo import ASCENDING, MongoClient
 from pymongo.collection import Collection
@@ -60,7 +60,7 @@ def ensure_indexes(col: Collection) -> None:
 
 
 def _date_range(days: int) -> tuple[datetime, datetime]:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return now - timedelta(days=days), now
 
 

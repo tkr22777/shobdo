@@ -3,12 +3,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import google.generativeai as genai
-
 from config import settings
+from gemini import ask_json, make_client
 from logger import logger
-
-genai.configure(api_key=settings.GEMINI_API_KEY)
 
 MISSING_WORD_PROMPT = """You are a Bangla language expert and dictionary editor.
 
@@ -228,7 +225,8 @@ Output:
 """
 
 
-GEMINI_MODEL = "models/gemini-2.5-flash-lite"
+GEMINI_MODEL = settings.GEMINI_MODEL
+_client = None
 
 
 def generate_missing_word(word: str) -> str:
@@ -240,35 +238,14 @@ def generate_missing_word(word: str) -> str:
                   or {"valid": false, "inflection": false, "reason": "..."}
                   or {"status": "error", "message": "..."} on API/parse failure.
     """
-    model = genai.GenerativeModel(GEMINI_MODEL)
-
-    generation_config = genai.types.GenerationConfig(
-        temperature=0.15,
-        response_mime_type="application/json",
-    )
-
-    safety_settings = {
-        "HARM_CATEGORY_HARASSMENT": "BLOCK_NONE",
-        "HARM_CATEGORY_HATE_SPEECH": "BLOCK_NONE",
-        "HARM_CATEGORY_SEXUALLY_EXPLICIT": "BLOCK_NONE",
-        "HARM_CATEGORY_DANGEROUS_CONTENT": "BLOCK_NONE",
-    }
-
-    user_prompt = f'word: "{word}"'
-
+    global _client
     try:
-        response = model.generate_content(
-            contents=[MISSING_WORD_PROMPT, user_prompt],
-            generation_config=generation_config,
-            safety_settings=safety_settings,
-        )
-
-        if not response.candidates or not response.candidates[0].content:
+        _client = _client or make_client()
+        text = ask_json(_client, MISSING_WORD_PROMPT, f'word: "{word}"')
+        if not text:
             logger.error(f"Empty Gemini response for word: '{word}'")
             return '{"status": "error", "message": "empty response"}'
-
-        return response.text
-
+        return text
     except Exception as e:
         logger.error(f"Gemini API error for word '{word}': {e}")
         return '{"status": "error", "message": "api error"}'

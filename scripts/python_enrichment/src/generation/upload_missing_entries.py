@@ -8,6 +8,7 @@ data/upload_progress.json so runs can be resumed.
 import argparse
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -22,8 +23,13 @@ sys.stdout.reconfigure(encoding="utf-8")
 SAVE_INTERVAL = 100
 
 
-def upload_word(client: WordClient, word: str, entries: list):
-    """Upload one word and all its meanings via WordClient. Returns (word, success_bool)."""
+def upload_word(client: WordClient, word: str, entries: list, attempts: int = 3):
+    """Upload one word and its meanings. Returns (word, success_bool).
+
+    Idempotent: meanings the word already has (same text) are skipped, so a word that was
+    only partly uploaded earlier can simply be run again. Success means every meaning is
+    now stored.
+    """
     try:
         word_record = client.get_or_create(word)
     except WordClientError as e:
@@ -31,22 +37,41 @@ def upload_word(client: WordClient, word: str, entries: list):
         return word, False
 
     word_id = word_record["id"]
+    have = {m["text"] for m in (word_record.get("meanings") or {}).values()}
+    complete = True
     for entry in entries:
+        text = entry.get("meaning", "").strip()
+        if text in have:
+            continue
         meaning = {
             "id": None,
-            "text": entry.get("meaning", "").strip(),
+            "text": text,
             "partOfSpeech": entry.get("part_of_speech", ""),
             "strength": 0,
             "antonyms": entry.get("antonyms", []),
             "synonyms": entry.get("synonyms", []),
             "exampleSentence": entry.get("example_sentence", "").strip(),
         }
-        try:
-            client.add_meaning(word_id, meaning)
-        except WordClientError as e:
-            logger.error(f"Failed to add meaning for word id {word_id}: {e}")
+        for attempt in range(attempts):
+            try:
+                client.add_meaning(word_id, meaning)
+                break
+            except WordClientError as e:
+                # The server may have saved the meaning before the error (e.g. a timeout
+                # while answering). Look before retrying so it is never added twice.
+                try:
+                    stored = client.get_or_create(word).get("meanings") or {}
+                except WordClientError:
+                    stored = {}
+                if text in {m["text"] for m in stored.values()}:
+                    break
+                if attempt == attempts - 1:
+                    logger.error(f"Failed to add meaning for '{word}' ({word_id}): {e}")
+                    complete = False
+                else:
+                    time.sleep(1 + attempt)
 
-    return word, True
+    return word, complete
 
 
 def main():

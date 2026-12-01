@@ -22,7 +22,7 @@ import argparse
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -181,7 +181,7 @@ def main():
     log_interval = max(1, min(100, total // 10))
     save_interval = max(50, min(500, total // 5))
 
-    started_at = datetime.now(timezone.utc).isoformat()
+    started_at = datetime.now(UTC).isoformat()
     processed = errors = 0
     valid_added = inflections_added = discarded_added = 0
 
@@ -239,7 +239,7 @@ def main():
                 save_json(inflections_path, inflections)
                 logger.info(f"{tag} Progress saved.")
 
-    finished_at = datetime.now(timezone.utc).isoformat()
+    finished_at = datetime.now(UTC).isoformat()
 
     save_json(entries_path, generated)
     save_json(discarded_path, discarded)

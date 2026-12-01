@@ -1,321 +1,155 @@
 """discovery/query_prefix_sets.py
 
-Feeds each prefix set to Gemini and asks it to identify Bangla words that
-should be in a complete dictionary but are missing from that set.
+Asks Gemini, range by range, which Bangla words and phrases are missing, as full
+entries (one per meaning: word, meaning, part_of_speech, example_sentence, synonyms,
+antonyms). Each range's answer (a JSON array, cleaned: NFC, not already in the
+dictionary, de-duplicated) is saved to its own file; --combine merges them later.
+Reads data/discovery/prefix_sets.json; writes only local JSON; never touches a database.
 
 Run from scripts/python_enrichment/:
-    # Preview prompt for set #0 without calling the API
-    poetry run python src/discovery/query_prefix_sets.py --preview-prompt 0
+    poetry run python src/discovery/query_prefix_sets.py --preview-prompt 0   # no API call
+    poetry run python src/discovery/query_prefix_sets.py --limit 3            # try 3 ranges
+    poetry run python src/discovery/query_prefix_sets.py                      # all (resumable)
+  Parallelism starts at --threads (10); a batch with no failures doubles it for the next
+  batch (up to --max-threads, 40), a batch with failures halves it.
+    poetry run python src/discovery/query_prefix_sets.py --combine            # merge, no API call
 
-    # Test run: query first 3 sets
-    poetry run python src/discovery/query_prefix_sets.py --limit 3
-
-    # Full run (resumable)
-    poetry run python src/discovery/query_prefix_sets.py
-
-Input:   data/discovery/prefix_sets.json
-Output:  data/discovery/discovered_words.json
-Progress: data/discovery/query_progress.json  (set of completed set indices)
-
-Output format:
-    {
-      "meta": { "model": "...", "sets_queried": 42, ... },
-      "results": {
-        "0": { "prefix": "অ", "suggested": ["অকিঞ্চন", ...], "raw_count": 14 },
-        "7": { "prefix": "আ", "suggested": [...], ... },
-        ...
-      }
-    }
+Per-range files: data/discovery/missing/<layout-id>/<model>/range_0007.json  ->  [entry, ...]
+  raw/range_0007.json (next to it) holds the model's answer exactly as returned.
+  Each model writes to its own folder (set it with GEMINI_MODEL); a range counts as done
+  once any model has a file for it, so switching models continues where the last one stopped.
+  <layout-id> is a fingerprint of the range boundaries, so a different layout gets a
+  fresh folder. A failed range has no file and is retried next run. An empty array means "queried, nothing missing".
+Combined file:   data/discovery/discovered_words.json  ->  {word: [entry, ...]}, sorted by word
+                 (the format upload_missing_entries.py reads)
 """
 
 import argparse
 import json
 import sys
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-
-import google.generativeai as genai
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from config import settings
-from logger import logger
-from utils import load_json, save_json
+from config import settings  # noqa: E402
+from discovery.prompt import SYSTEM_PROMPT, build_user_prompt  # noqa: E402
+from discovery.ranges import (  # noqa: E402
+    boundaries_fingerprint,
+    clean_entries,
+    merge_entries,
+)
+from gemini import ask_json, make_client  # noqa: E402
+from logger import logger  # noqa: E402
+from utils import load_json, save_json  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-genai.configure(api_key=settings.GEMINI_API_KEY)
 
-# ── Model ─────────────────────────────────────────────────────────────────────
-MODEL = "models/gemini-2.5-flash-lite"
-
-# ── Prompt ────────────────────────────────────────────────────────────────────
-
-SYSTEM_PROMPT = """\
-You are a Bangla lexicographer reviewing a dictionary for completeness.
-
-You will be given a sorted (lexicographic) slice of Bangla words, all starting with
-the same prefix character. The slice has an explicit alphabetical range:
-  range_start — the first word of this slice
-  range_end   — the last word of this slice
-
-Your task is to identify Bangla words that:
-1. Genuinely exist in the Bangla language (common, literary, archaic, technical,
-   colloquial, or dialectal)
-2. Would be expected in a comprehensive Bangla dictionary
-3. Are NOT already present in the provided list
-
-━━━ RANGE CONSTRAINT ━━━
-
-Only suggest words that fall alphabetically between range_start and range_end
-(inclusive). This is one alphabetical slice of the dictionary — words outside
-this range belong to a different slice.
-
-━━━ WHAT TO SUGGEST ━━━
-
-Focus on:
-- Root / base forms of words (suggest "অকিঞ্চন", not "অকিঞ্চনের")
-- Words a literate Bangla speaker would recognise
-- Both high-frequency everyday words and less common but legitimate entries
-- Verb roots, noun forms, adjectives, particles, fixed expressions
-
-Do NOT suggest:
-- Any word already in the provided list
-- Proper nouns: names of people, places, organisations, brands
-- Purely inflected or derived forms whose root is already in the list
-  (e.g. do not suggest "গানটি" if "গান" is already present)
-- Transliterations that are not yet adopted into Bangla (no Roman letters)
-- Invented, speculative, or extremely obscure words with no established usage
-
-━━━ OUTPUT FORMAT ━━━
-
-Return ONLY this JSON — no explanation, no markdown:
-{
-  "prefix": "<the prefix character>",
-  "suggested": ["word1", "word2", ...],
-  "count": <integer>
-}
-
-Be concise. Only include words you are confident exist in Bangla.
-Stop as soon as you run out of genuine missing entries — do not pad or repeat.
-If the section is well-covered, return an empty suggested list.
-"""
+def next_workers(workers: int, failed: int, max_workers: int) -> int:
+    """Adaptive parallelism: double after a clean batch, halve after a batch with failures."""
+    if failed:
+        return max(1, workers // 2)
+    return min(max_workers, workers * 2)
 
 
-def build_user_prompt(
-    prefix: str, words: list[str], range_start: str, range_end: str
-) -> str:
-    """Build the per-set user message from the prefix, word list, and lexicographic range."""
-    word_list = ", ".join(f'"{w}"' for w in words)
-    return (
-        f'Prefix: "{prefix}"\n'
-        f'Range: "{range_start}" … "{range_end}" (suggest only words within this range)\n\n'
-        f"Existing words in this section ({len(words)} words):\n"
-        f"[{word_list}]\n\n"
-        f'What Bangla words starting with "{prefix}" that fall between '
-        f'"{range_start}" and "{range_end}" are missing from this list?'
-    )
-
-
-# ── Gemini call ───────────────────────────────────────────────────────────────
-
-
-def query_set(
-    set_index: int, prefix: str, words: list[str], range_start: str, range_end: str
-) -> tuple[int, dict]:
-    """Query Gemini for one prefix set. Returns (set_index, result_dict)."""
-    model = genai.GenerativeModel(MODEL)
-    generation_config = genai.types.GenerationConfig(
-        temperature=0.2,
-        response_mime_type="application/json",
-    )
-    safety_settings = {
-        "HARM_CATEGORY_HARASSMENT": "BLOCK_NONE",
-        "HARM_CATEGORY_HATE_SPEECH": "BLOCK_NONE",
-        "HARM_CATEGORY_SEXUALLY_EXPLICIT": "BLOCK_NONE",
-        "HARM_CATEGORY_DANGEROUS_CONTENT": "BLOCK_NONE",
-    }
-
-    user_prompt = build_user_prompt(prefix, words, range_start, range_end)
-
+def query_set(client, s: dict) -> tuple[int, list | None]:
+    """Ask Gemini about one range. Returns (index, entries) or (index, None) on failure."""
     try:
-        response = model.generate_content(
-            contents=[SYSTEM_PROMPT, user_prompt],
-            generation_config=generation_config,
-            safety_settings=safety_settings,
-        )
-
-        if not response.candidates or not response.candidates[0].content:
-            logger.error(f"[Set #{set_index}] Empty response from Gemini.")
-            return set_index, {"error": "empty_response", "prefix": prefix}
-
-        raw = response.text
+        user_prompt = build_user_prompt(s["words"], s["range_start"], s["range_end"])
+        entries = json.loads(ask_json(client, SYSTEM_PROMPT, user_prompt))
+        if not isinstance(entries, list):
+            raise ValueError(f"expected a JSON array, got {type(entries).__name__}")
+        return s["index"], entries
     except Exception as e:
-        logger.error(f"[Set #{set_index}] Gemini API error: {e}")
-        return set_index, {"error": str(e), "prefix": prefix}
-
-    try:
-        data = json.loads(raw)
-    except json.JSONDecodeError as e:
-        logger.error(f"[Set #{set_index}] JSON parse error: {e} | raw: {raw[:150]}")
-        return set_index, {"error": f"json_parse: {e}", "prefix": prefix}
-
-    suggested = list(
-        dict.fromkeys(data.get("suggested", []))
-    )  # deduplicate, preserve order
-    return set_index, {
-        "prefix": prefix,
-        "suggested": suggested,
-        "raw_count": len(suggested),
-    }
-
-
-# ── Main ──────────────────────────────────────────────────────────────────────
+        logger.error(f"[Range #{s['index']}] {e}")
+        return s["index"], None
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Query Gemini per prefix set to discover missing Bangla words"
+        description="Query Gemini per range for missing words"
     )
     parser.add_argument("--sets-file", default="data/discovery/prefix_sets.json")
-    parser.add_argument("--out", default="data/discovery/discovered_words.json")
-    parser.add_argument("--progress", default="data/discovery/query_progress.json")
+    parser.add_argument("--out-dir", default="data/discovery/missing")
+    parser.add_argument("--combined", default="data/discovery/discovered_words.json")
     parser.add_argument(
-        "--limit", type=int, default=0, help="Max sets to query this run (0 = all)"
+        "--limit", type=int, default=0, help="Max ranges this run (0 = all)"
     )
     parser.add_argument(
-        "--threads", type=int, default=10, help="Parallel Gemini calls (default: 10)"
+        "--threads", type=int, default=10, help="Parallel calls in the first batch"
     )
     parser.add_argument(
-        "--preview-prompt",
-        type=int,
-        default=-1,
-        metavar="SET_INDEX",
-        help="Print the prompt for a set index and exit (no API call)",
+        "--max-threads", type=int, default=40, help="Ceiling for the ramp-up"
     )
+    parser.add_argument("--preview-prompt", type=int, default=-1, metavar="INDEX")
     parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Check imports and sets file only; skip Gemini calls and writes",
+        "--combine", action="store_true", help="Merge range files; no API call"
     )
     args = parser.parse_args()
 
-    if args.dry_run:
-        logger.info(
-            f"[DRY RUN] Imports OK. Would query Gemini ({MODEL}) across sets in {args.sets_file}. No API calls or writes."
-        )
-        return
+    data = load_json(args.sets_file)
+    if not data:
+        sys.exit("Run generate_prefix_sets.py first.")
+    sets = data["sets"]
 
-    # Load prefix sets
-    sets_data = load_json(args.sets_file, None)
-    if not sets_data:
-        logger.error(
-            f"Could not load {args.sets_file}. Run generate_prefix_sets.py first."
-        )
-        sys.exit(1)
-    all_sets = sets_data["sets"]
-
-    # Preview mode — just print the prompt for one set
     if args.preview_prompt >= 0:
-        idx = args.preview_prompt
-        if idx >= len(all_sets):
-            logger.error(f"Set #{idx} does not exist (total: {len(all_sets)})")
-            sys.exit(1)
-        s = all_sets[idx]
-        # Pass core words only (exclude continuity word)
-        core = s["words"][:-1] if s["has_continuity_word"] else s["words"]
-        print("═" * 70)
-        print(f"SYSTEM PROMPT:\n{SYSTEM_PROMPT}")
-        print("═" * 70)
-        print(
-            f"USER PROMPT (Set #{idx}):\n{build_user_prompt(s['prefix'], core, s['range_start'], s['range_end'])}"
+        s = sets[args.preview_prompt]
+        print(f"{SYSTEM_PROMPT}\n{'═' * 60}\n")
+        print(build_user_prompt(s["words"], s["range_start"], s["range_end"]))
+        return
+
+    layout_id = boundaries_fingerprint([s["range_start"] for s in sets])
+    layout_dir = Path(args.out_dir) / layout_id
+    out_dir = layout_dir / settings.GEMINI_MODEL  # one folder per model
+    raw_dir = out_dir / "raw"
+
+    if args.combine:
+        files = sorted(layout_dir.glob("*/range_*.json"))  # every model's files
+        merged = merge_entries([load_json(f, []) for f in files])
+        save_json(args.combined, merged)
+        logger.info(
+            f"{len(merged)} words from {len(files)}/{len(sets)} ranges -> {args.combined}"
         )
-        print("═" * 70)
         return
 
-    # Load progress and existing results
-    completed: list = load_json(args.progress, [])
-    completed_set = set(completed)
-    results: dict = load_json(args.out, {}).get("results", {})
+    def range_file(index: int) -> Path:
+        return out_dir / f"range_{index:04d}.json"
 
+    existing = {w for s in sets for w in s["words"]}
+
+    def is_done(index: int) -> bool:  # covered by any model
+        return any(layout_dir.glob(f"*/range_{index:04d}.json"))
+
+    todo = [s for s in sets if not is_done(s["index"])]
+    todo = todo[: args.limit] if args.limit else todo
     logger.info(
-        f"Loaded {len(all_sets)} sets | "
-        f"already done: {len(completed_set)} | "
-        f"remaining: {len(all_sets) - len(completed_set)}"
+        f"{len(todo)} ranges to query ({len(sets) - len(todo)} done) -> {out_dir}"
     )
 
-    # Build work list
-    to_query = [s for s in all_sets if s["index"] not in completed_set]
-    if args.limit > 0:
-        to_query = to_query[: args.limit]
-
-    total = len(to_query)
-    logger.info(f"Sets to query this run: {total} | threads: {args.threads}")
-
-    if not total:
-        logger.info("Nothing to do.")
-        return
-
-    log_interval = max(1, min(50, total // 10))
-    save_interval = max(10, min(100, total // 5))
-
-    processed = 0
-    errors = 0
-    total_suggested = 0
-
-    with ThreadPoolExecutor(max_workers=args.threads) as executor:
-        futures = {
-            executor.submit(
-                query_set,
-                s["index"],
-                s["prefix"],
-                s["words"][:-1] if s["has_continuity_word"] else s["words"],
-                s["range_start"],
-                s["range_end"],
-            ): s["index"]
-            for s in to_query
-        }
-
-        for future in as_completed(futures):
-            set_idx = futures[future]
-            try:
-                idx, result = future.result()
-            except Exception as e:
-                logger.error(f"Unhandled exception for set #{set_idx}: {e}")
-                errors += 1
-                processed += 1
-                continue
-
-            if "error" in result:
-                errors += 1
-            else:
-                results[str(idx)] = result
-                completed_set.add(idx)
-                total_suggested += result.get("raw_count", 0)
-
-            processed += 1
-
-            if processed % log_interval == 0 or processed == total:
-                logger.info(
-                    f"[{processed}/{total}] sets done | "
-                    f"suggested so far: {total_suggested} | errors: {errors}"
-                )
-
-            if processed % save_interval == 0:
-                save_json(args.out, {"meta": {"model": MODEL}, "results": results})
-                save_json(args.progress, list(completed_set))
-                logger.info("Progress saved.")
-
-    # Final save
-    save_json(
-        args.out,
-        {"meta": {"model": MODEL, "sets_queried": len(results)}, "results": results},
-    )
-    save_json(args.progress, list(completed_set))
-
+    client = make_client()
+    workers, failed_total, done = args.threads, 0, 0
+    with ThreadPoolExecutor(max_workers=args.max_threads) as pool:
+        while todo:
+            batch, todo = todo[:workers], todo[workers:]
+            failed = 0
+            for index, raw in pool.map(lambda s: query_set(client, s), batch):
+                if raw is None:
+                    failed += 1
+                    continue
+                save_json(
+                    raw_dir / range_file(index).name, raw
+                )  # the model's answer, as returned
+                save_json(range_file(index), clean_entries(raw, existing))
+                done += 1
+            failed_total += failed
+            logger.info(
+                f"batch of {len(batch)}: {failed} failed | done {done}, left {len(todo)} "
+                f"| next batch {next_workers(workers, failed, args.max_threads)} parallel"
+            )
+            workers = next_workers(workers, failed, args.max_threads)
     logger.info(
-        f"Done — sets queried: {len(results)} | "
-        f"total words suggested: {total_suggested} | errors: {errors}"
+        f"Done. Queried {done} ranges | failed (will retry next run): {failed_total}"
     )
 
 

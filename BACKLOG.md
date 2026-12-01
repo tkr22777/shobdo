@@ -28,8 +28,67 @@ All backend + frontend plumbing is done. Just needs real credentials:
 ## Data & Discovery
 
 ### [ ] Word discovery script — #87
-`src/discovery/query_prefix_sets.py` is built but paused mid-tuning.
-Fix: reword end-of-prompt to stop padding. Then run 895 prefix sets.
+Redesigned: ranges are now contiguous and gap-free (NFC + code-point order, each range ends where
+the next begins, set size 50, local dataset only). Model `gemini-4-argon` (chosen after the model comparison below). Each range's missing words go to their own file; `--combine` merges them.
+**Full run not done yet** — next: data cleaning (#140, deferred), then
+`--preview` the ranges, try 1–2 ranges, check the prompt doesn't pad, then the full run (~700 ranges).
+Phrases/idioms are in. Hold-out recall tests (hide 20% of a span, see what the model rediscovers): smaller ranges
+find more (flash-lite: 450w 0.8% → 75w 7.8% → 25w ~12%) and repeat passes help (high run-to-run variance).
+**Model comparison** (5 groups, same hidden words, ranges of 100 and 25): flash-lite old prompt 10.2%, new prompt
+9.8% (the prompt change did nothing at default thinking), flash-lite + thinking HIGH 14.8%, **gemini-3.8-flash 32.1%,
+gemini-4-argon 38.1%**. Time/call: 2 s, 2 s, 18 s, 131 s, 34 s; 3.8-flash burns ~12.7k thinking tokens/call.
+Stronger models also add many more "extras" (not in the dictionary), some invented or compositional (e.g. kritrim X);
+agreement across runs separates them: hidden words were found by >=2 of 3 runs 81-92% of the time vs 41-57% for
+extras → keep only words proposed in >=2 passes (or add a verification pass). Argon intro price ($2/$10 per M tokens)
+ends 2026-11-30 ($4/$20 after). Timeout raised to 180 s. **First full run done (2026-11-30)**: all 2,116 ranges of 50 words. Argon did ranges 0-1189 (27,835 new words,
+24/range, 0 empty ranges); it was meant to stop at 100 but ran unattended to 1,190 before I stopped it. gemini-3.5-flash-lite
+did 1190-2115 (4,381 new words, 4.9/range, 111 empty) — about 5x fewer, so the last ~44% of the dictionary is thinly
+covered; redo with Argon if wanted (needs a --redo flag: a range counts as done once any model has a file).
+Outputs: data/discovery/missing/<layout>/<model>/range_NNNN.json (+ raw/), combined 32,216 words in
+discovered_words.json. **Flash-lite part redone with Argon (2026-11-30)**: flash-lite's 926 ranges were archived (data/discovery/archive/, not deleted)
+and rerun with Argon: 22,451 words (24.2/range, 5.1x flash-lite's 4,381). Argon re-found 50% of the flash words the verifier
+called 'real' but only 1% of those it called 'invented' — independent support for the verdicts. All 2,116 ranges are now
+Argon: 50,285 candidate words / 54,267 entries in discovered_words.json (+48% on the 105,772-word dictionary). All 50,285 discovered words are now judged (2026-11-30): real 83.3% (41,891; 36,625 high / 5,196 medium / 70 low confidence),
+not_idiom 4.9%, invented 4.4%, misspelling 4.4%, inflected 1.8%, proper_noun 1.1%. The alphabetical tail judged last was
+cleaner (88% real). Controls stable: real dictionary entries judged 'real' 51%, corrupted fakes 1%.
+**Seed updated (2026-11-30, on master):** `data/mongodump/Dictionary.gz` = 147,544 active words (107,908 - 2,136 merged Unicode duplicates
++ 41,772 discovered; 2,136 soft-deleted docs kept), all text NFC, stored with **Git LFS**. The #140 data merge is done (union of meanings);
+the backend NFC lookup is PR #142 (not merged yet). **Git history was rewritten** (PDF, old Words.bson and all old seed versions removed):
+a fresh clone is ~20 MB of git objects + 32 MB LFS (was 164 MB). Backup bundle of the old history: ~/shobdo-backup-pre-rewrite/ (delete once you are
+sure). GitHub's repo-size figure may stay high until GitHub runs gc, because its hidden refs/pull/* still hold the old history.
+
+### [ ] Add corrected spellings/roots suggested for rejected words — 143
+3,119 rejected discovered words came with a suggested correct spelling/root (2,959 distinct forms): 1,720 already in the
+dictionary, 628 already discovered, ~611 not anywhere yet. After the merge/import/dump round: recheck against the final DB,
+verify the missing forms (suggestions can be wrong), generate entries for them with a few-shot prompt, add via the API, include in
+the next seed update. List: data/discovery/rejected_with_corrections.json.
+
+### [ ] Check all words for non-Bengali characters — 144
+After the merge/import/dump round: scan every ACTIVE word (spelling, meaning, example, pronunciation, synonyms, antonyms) for non-Bengali
+characters (other scripts, Latin, digits, odd symbols; ZWJ/ZWNJ and hyphen/space/punctuation are legitimate). The API only checks the
+spelling for some scripts. **Scanner built** (src/cleanup/non_bengali_check.py, read-only): 3,502 findings / 2,336 words (1.6%), almost all in the
+original data (only 9 new words); Devanagari glitches could mostly be repaired by letter-for-letter transliteration. **Policy not decided; nothing is
+deleted without the owner's confirmation.** Details in the issue comment.
+
+### [ ] Static pass for missing reciprocal synonym/antonym links — 145
+After the merge/import/dump round. No AI: if A lists B and B does not list A, propose the link, choosing B's meaning by static evidence
+(same part of speech; single meaning, or shared synonyms). Feasibility (current data): 286,405 one-way synonym links (91% of links into
+words), 102,976 antonym; plus ~69k synonym targets that are not words (candidate headwords, see #143 pipeline). Source is noisy
+(e.g. দীর্ঘ -> 'উট'), so: report-first, tiers, human spot-check before applying anything.
+
+### [ ] Clean up intermediary/analysis files — 146
+LAST in the queue, after the DB is clean and #143/#144/#145 are done (they still need some of the data). Delete only what this work created,
+from an explicit list approved first: scripts/python_enrichment/data/discovery (~190 MB of the 783 MB in data/, ~6.7k files in Dropbox),
+older snapshots, /tmp scripts/logs and the /tmp/shobdo-nfc worktree, the shobdo-data-mongo container, merged local branches; decide about
+~/shobdo-analytics-private (visitor IPs). Never touch the supabase_* containers (another project). Optionally archive results outside Dropbox first.
+
+### [ ] Data bug: Unicode-form duplicates in Words — #140
+Deferred. 2,113 words are stored in more than one Unicode form of ড় ঢ় য় (2,136 extra entries; 107,908 → 105,772
+after NFC). They are **not copies** — 1,739 of 2,090 pairs have completely different meanings — so the fix is a
+merge (union of meanings), not a delete. The site's keyboard types the precomposed form and the backend matches
+exactly, so users see only the entry matching their keyboard. Also 8,487 non-NFC spellings overall.
+Plan: fix on the LOCAL dataset first (+ backend NFC normalisation on lookup/search/create), then production.
+Full analysis, numbers and open decisions are in #140. Do this before the full word-discovery run (#87).
 
 ---
 
