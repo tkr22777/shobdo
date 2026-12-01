@@ -114,6 +114,38 @@ def plan_doc(doc: dict, known: set[str]) -> list[dict]:
     return out
 
 
+def doc_updates(doc: dict) -> tuple[dict, int]:
+    """MongoDB $set paths that apply every repair to one word, and the number of changes
+    skipped because they would make two meanings of the word identical. Idempotent."""
+    updates: dict = {}
+    skipped = 0
+    meanings = doc.get("meanings") or {}
+    texts = Counter(m.get("text") for m in meanings.values())
+    for mid, m in meanings.items():
+        text, rules = fix_text(m.get("text") or "", "meaning")
+        if rules and text != m.get("text"):
+            if texts[text] and text != m.get(
+                "text"
+            ):  # another meaning already has this text
+                skipped += 1
+            else:
+                updates[f"meanings.{mid}.text"] = text
+                texts[text] += 1
+        example, rules = fix_text(m.get("exampleSentence") or "", "example")
+        if rules and example != m.get("exampleSentence"):
+            updates[f"meanings.{mid}.exampleSentence"] = example
+        for key, field in (("synonyms", "synonym"), ("antonyms", "antonym")):
+            items = m.get(key) or []
+            fixed = list(
+                dict.fromkeys(
+                    fix_text(x, field)[0] if isinstance(x, str) else x for x in items
+                )
+            )
+            if fixed != items:
+                updates[f"meanings.{mid}.{key}"] = fixed
+    return updates, skipped
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Propose repairs for non-Bengali characters (no deletions)"
@@ -121,6 +153,11 @@ def main():
     parser.add_argument("--mongo", default="mongodb://localhost:27017")
     parser.add_argument("--db", default="Dictionary")
     parser.add_argument("--out", default="data/discovery/non_bengali_fix_proposal.json")
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Write all repairs to the database (default: proposal only)",
+    )
     args = parser.parse_args()
 
     from pymongo import MongoClient
@@ -139,7 +176,22 @@ def main():
     Path(args.out).write_text(
         json.dumps(proposals, ensure_ascii=False, indent=1), encoding="utf-8"
     )
-    print(f"\nproposal -> {args.out}  (nothing was changed)")
+    print(f"\nproposal -> {args.out}")
+    if not args.apply:
+        print("(dry run: nothing was changed; use --apply to write)")
+        return
+    from pymongo import UpdateOne
+
+    ops, skipped = [], 0
+    for d in docs:
+        updates, skip = doc_updates(d)
+        skipped += skip
+        if updates:
+            ops.append(UpdateOne({"_id": d["_id"]}, {"$set": updates}))
+    result = words.bulk_write(ops, ordered=False) if ops else None
+    print(
+        f"applied: {result.modified_count if result else 0:,} words modified | changes skipped to avoid duplicate meanings: {skipped}"
+    )
 
 
 if __name__ == "__main__":

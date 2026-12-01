@@ -1,4 +1,10 @@
-from cleanup.non_bengali_fix import devanagari_to_bengali, fix_text, plan_doc, tier_of
+from cleanup.non_bengali_fix import (
+    devanagari_to_bengali,
+    doc_updates,
+    fix_text,
+    plan_doc,
+    tier_of,
+)
 
 
 def test_devanagari_letters_become_the_bengali_letter_of_the_same_name():
@@ -75,3 +81,48 @@ def test_plan_doc_names_the_exact_place_and_changes_nothing_in_the_doc():
     assert repr(doc) == before and all(
         p["doc_id"] == "oid1" and p["meaning_id"] == "M1" for p in plans
     )
+
+
+def _doc(meanings):
+    return {"_id": "o", "id": "WD-1", "spelling": "শব্দ", "meanings": meanings}
+
+
+def test_doc_updates_sets_only_the_paths_that_change():
+    doc = _doc(
+        {
+            "M1": {
+                "text": "২ জন <eng>two</eng>",
+                "exampleSentence": "ঠিক।",
+                "synonyms": ["নौ", "তরী"],
+                "antonyms": [],
+            }
+        }
+    )
+    updates, skipped = doc_updates(doc)
+    assert updates == {
+        "meanings.M1.text": "২ জন two",
+        "meanings.M1.synonyms": ["নৌ", "তরী"],
+    }
+    assert skipped == 0
+
+
+def test_a_repair_that_would_duplicate_another_meaning_is_skipped_not_applied():
+    doc = _doc({"M1": {"text": "সংখ্যা 5"}, "M2": {"text": "সংখ্যা ৫"}})
+    updates, skipped = doc_updates(doc)
+    assert "meanings.M1.text" not in updates and skipped == 1
+
+
+def test_synonyms_that_become_identical_are_collapsed_keeping_order():
+    doc = _doc({"M1": {"text": "অর্থ", "synonyms": ["নौ", "নৌ", "তরী"]}})
+    assert doc_updates(doc)[0] == {"meanings.M1.synonyms": ["নৌ", "তরী"]}
+
+
+def test_doc_updates_never_touches_the_spelling_and_is_idempotent():
+    doc = _doc({"M1": {"text": "২ জন <eng>two</eng>", "synonyms": ["নौ"]}})
+    doc["spelling"] = "24টি"
+    updates, _ = doc_updates(doc)
+    assert not any(k == "spelling" for k in updates)
+    for path, value in updates.items():
+        _, mid, key = path.split(".")
+        doc["meanings"][mid][key] = value
+    assert doc_updates(doc) == ({}, 0)
