@@ -2,6 +2,7 @@ package utilities;
 
 import java.lang.Integer;
 import java.lang.String;
+import java.text.Normalizer;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -28,6 +29,14 @@ public final class BanglaUtil {
     public static boolean containsForeignScript(final String spelling) {
         if (spelling == null) return false;
         return FOREIGN_SCRIPT_PATTERN.matcher(spelling).find();
+    }
+
+    /**
+     * Unicode NFC form. Bengali ড় ঢ় য় can be typed precomposed (U+09DC/09DD/09DF) or as
+     * base letter + nukta (U+09BC); NFC maps both to the nukta form so that spellings compare equal.
+     */
+    public static String normalize(final String text) {
+        return text == null ? null : Normalizer.normalize(text, Normalizer.Form.NFC);
     }
 
     private static final String START_HEX = "995"; //ক

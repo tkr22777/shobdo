@@ -3,7 +3,9 @@ package unit;
 import org.junit.Test;
 import utilities.BanglaUtil;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class BanglaUtilTest {
@@ -102,5 +104,24 @@ public class BanglaUtilTest {
     @Test
     public void greekCharacter_flagged() {
         assertTrue(BanglaUtil.containsForeignScript("বাংলাΩ"));
+    }
+
+    // ── normalize: NFC ─────────────────────────────────────────────────────────
+
+    @Test
+    public void normalize_precomposedRaAndNuktaFormMeetInOneSpelling() {
+        assertEquals(BanglaUtil.normalize("ছা\u09a1\u09bcা"), BanglaUtil.normalize("ছা\u09dcা"));
+        assertEquals("ছা\u09a1\u09bcা", BanglaUtil.normalize("ছা\u09dcা"));
+    }
+
+    @Test
+    public void normalize_joinsSplitVowelSigns() {
+        assertEquals("ক\u09cb", BanglaUtil.normalize("ক\u09c7\u09be")); // ে + া -> ো
+    }
+
+    @Test
+    public void normalize_leavesNormalTextAndNullAlone() {
+        assertEquals("শব্দ", BanglaUtil.normalize("শব্দ"));
+        assertNull(BanglaUtil.normalize(null));
     }
 }
