@@ -51,24 +51,24 @@ called 'real' but only 1% of those it called 'invented' — independent support 
 Argon: 50,285 candidate words / 54,267 entries in discovered_words.json (+48% on the 105,772-word dictionary). All 50,285 discovered words are now judged (2026-11-30): real 83.3% (41,891; 36,625 high / 5,196 medium / 70 low confidence),
 not_idiom 4.9%, invented 4.4%, misspelling 4.4%, inflected 1.8%, proper_noun 1.1%. The alphabetical tail judged last was
 cleaner (88% real). Controls stable: real dictionary entries judged 'real' 51%, corrupted fakes 1%.
-**Seed updated (2026-11-30, on master):** `data/mongodump/Dictionary.gz` = 147,544 active words (107,908 - 2,136 merged Unicode duplicates
-+ 41,772 discovered; 2,136 soft-deleted docs kept), all text NFC, stored with **Git LFS**. The #140 data merge is done (union of meanings);
+**Seed updated (2026-11-30, on master):** `data/mongodump/Dictionary.gz` = 148,075 active words (107,908 - 2,136 merged Unicode duplicates
++ 41,772 discovered + 531 corrected spellings (#143); 2,136 soft-deleted docs kept), all text NFC, stored with **Git LFS**. The #140 data merge is done (union of meanings);
 the backend NFC lookup is PR #142 (not merged yet). **Git history was rewritten** (PDF, old Words.bson and all old seed versions removed):
 a fresh clone is ~20 MB of git objects + 32 MB LFS (was 164 MB). Backup bundle of the old history: ~/shobdo-backup-pre-rewrite/ (delete once you are
 sure). GitHub's repo-size figure may stay high until GitHub runs gc, because its hidden refs/pull/* still hold the old history.
 
-### [ ] Add corrected spellings/roots suggested for rejected words — 143
-3,119 rejected discovered words came with a suggested correct spelling/root (2,959 distinct forms): 1,720 already in the
-dictionary, 628 already discovered, ~611 not anywhere yet. After the merge/import/dump round: recheck against the final DB,
-verify the missing forms (suggestions can be wrong), generate entries for them with a few-shot prompt, add via the API, include in
-the next seed update. List: data/discovery/rejected_with_corrections.json.
+### [x] Add corrected spellings/roots suggested for rejected words — 143
+Done 2026-11-30. 3,119 rejected words came with a suggested spelling/root; 621 of the suggestions were not in the dictionary. A second
+Gemini prompt (with hidden controls) judged 538 real (high/medium); entries were generated with the few-shot prompt and 531 words were added
+through the API (1 turned out to be an inflection, 6 were discarded as not real). They are in the seed and are not human-reviewed.
 
 ### [ ] Check all words for non-Bengali characters — 144
 After the merge/import/dump round: scan every ACTIVE word (spelling, meaning, example, pronunciation, synonyms, antonyms) for non-Bengali
 characters (other scripts, Latin, digits, odd symbols; ZWJ/ZWNJ and hyphen/space/punctuation are legitimate). The API only checks the
-spelling for some scripts. **Scanner built** (src/cleanup/non_bengali_check.py, read-only): 3,502 findings / 2,336 words (1.6%), almost all in the
-original data (only 9 new words); Devanagari glitches could mostly be repaired by letter-for-letter transliteration. **Policy not decided; nothing is
-deleted without the owner's confirmation.** Details in the issue comment.
+spelling for some scripts. **Done so far:** NFC applied to all text fields (657 words); 1,052 words repaired in place (digits, `<eng>` markup, Devanagari -> Bengali). **Still
+open (decision parked):** ~2,165 findings in ~1,422 words, mostly Latin or foreign-script text inside meanings, synonyms and antonyms, plus
+~140 spellings with punctuation/digits; ZWJ/ZWNJ are legitimate. The one-off scanner/fixer scripts were removed from the repo (see git history,
+src/cleanup/non_bengali_check.py); nothing is deleted without the owner's confirmation.
 
 ### [ ] Static pass for missing reciprocal synonym/antonym links — 145
 After the merge/import/dump round. No AI: if A lists B and B does not list A, propose the link, choosing B's meaning by static evidence
