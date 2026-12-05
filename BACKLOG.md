@@ -97,6 +97,12 @@ Full analysis, numbers and open decisions are in #140. Do this before the full w
 ### [ ] Autocomplete / typeahead — #89
 New endpoint: `GET /api/v1/words/suggest?q=<prefix>` → dropdown while typing.
 
+### [ ] Phonetic folding for search suggestions — #148
+Parked. Searching a word like Rishi/Hrishi suggested a different word: only the top Ridmik transliteration is searched, by an unescaped
+prefix regex with no ranking and no index on spelling. Plan: (1) a folded phonetic search key per word (ই/ঈ, শ/ষ/স, ন/ণ, ঋ≈রি, ...) matched
+against the folded input, with a local-first data migration; (2) search all Ridmik candidates; (3) index on spelling/key and escape the
+input; (4) ranking (exact, shorter, popular; demote phrases); (5) edit-distance "did you mean" fallback. Related: #89.
+
 ### [ ] Fuzzy / phonetic search
 Handle common typos and near-spellings (e.g. "আমর" → "আমার").
 
