@@ -33,7 +33,7 @@ function HealthValue({ name, value }) {
   if (name === 'commit') {
     return (
       <a href={`${REPO_URL}/commit/${value}`} target="_blank" rel="noopener noreferrer">
-        {String(value).slice(0, 7)}
+        {String(value).slice(0, 8)}
       </a>
     );
   }
