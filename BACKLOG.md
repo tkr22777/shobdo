@@ -5,6 +5,16 @@ GitHub issues are the source of truth — this file is a human-readable summary.
 
 ---
 
+## Next up (priority order, 2026-12-04)
+
+1. **Search quick wins** (#148, ~0.5 day): rank results (exact, shorter, phrases last), search all Ridmik candidates, escape input.
+2. **Phonetic folding** (#148, 2–3 days): `rishi`/`hrishi` and near-miss spellings find the word; needs a search key per word.
+3. **My words page** (#150, ~1 day): liked words for logged-in users; first confirm login works on production (#85).
+4. **Study mode** (#151, 2–3 days): flashcards first, timed game later.
+5. **Data polish** (#144 remainder, then #145): foreign text in synonym lists; reciprocal synonyms.
+
+---
+
 ## Active / In Progress
 
 ### [ ] Inflection data pipeline — #86
@@ -99,8 +109,8 @@ New endpoint: `GET /api/v1/words/suggest?q=<prefix>` → dropdown while typing.
 
 ### [ ] Phonetic folding for search suggestions — #148
 Parked. Searching a word like Rishi/Hrishi suggested a different word: only the top Ridmik transliteration is searched, by an unescaped
-prefix regex with no ranking and no index on spelling. Plan: (1) a folded phonetic search key per word (ই/ঈ, শ/ষ/স, ন/ণ, ঋ≈রি, ...) matched
-against the folded input, with a local-first data migration; (2) search all Ridmik candidates; (3) index on spelling/key and escape the
+prefix regex with no ranking (production has a `{status, spelling}` index; local/seed does not). Plan: (1) a folded phonetic search key per word (ই/ঈ, শ/ষ/স, ন/ণ, ঋ≈রি, ...) matched
+against the folded input, with a local-first data migration; (2) search all Ridmik candidates; (3) create the indexes at startup and escape the
 input; (4) ranking (exact, shorter, popular; demote phrases); (5) edit-distance "did you mean" fallback. Related: #89.
 
 ### [ ] Fuzzy / phonetic search
