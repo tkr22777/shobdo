@@ -10,6 +10,7 @@ import word.caches.RandomWordPool;
 import word.caches.WordCache;
 import word.objects.Meaning;
 import word.objects.Word;
+import word.search.WordSearch;
 import word.stores.WordStore;
 
 import javax.validation.constraints.NotNull;
@@ -22,6 +23,7 @@ public class WordLogic {
     private final WordStore wordStore;
     private final WordCache wordCache;
     private final RandomWordPool randomWordPool;
+    private final WordSearch wordSearch;
 
     private static final ShobdoLogger logger = new ShobdoLogger(WordLogic.class);
 
@@ -36,6 +38,7 @@ public class WordLogic {
         this.wordStore = wordStore;
         this.wordCache = wordCache;
         this.randomWordPool = randomWordPool;
+        this.wordSearch = new WordSearch(wordStore, wordCache);
     }
 
     private String generateWordId() {
@@ -95,6 +98,7 @@ public class WordLogic {
                     word.setId(wordId);
                     wordStore.create(word);
                     wordCache.cacheBySpelling(word);
+                    wordSearch.forget(word.getSpelling());
                     return word;
                 }
             }
@@ -225,6 +229,8 @@ public class WordLogic {
             .build();
         wordStore.update(updatedWord); //update the entry in DB
         wordCache.cacheBySpelling(updatedWord);
+        wordSearch.forget(currentWord.getSpelling());
+        wordSearch.forget(updatedWord.getSpelling());
         return updatedWord;
     }
 
@@ -234,6 +240,7 @@ public class WordLogic {
         word.setStatus(EntityStatus.DELETED);
         wordStore.update(word);
         wordCache.invalidateBySpelling(word);
+        wordSearch.forget(word.getSpelling());
     }
 
     /* LIST words todo */
@@ -241,34 +248,14 @@ public class WordLogic {
         return new ArrayList<>();
     }
 
-    /* SEARCH words by a search string
-     Cache all the spellings together for search!!
-     Check if there is are ways to search by string on the indexed string, it should be very basic!
-     ** You may return a smart object that specifies each close words and also suggestion if it didn't match
-     How to find closest neighbour of a BanglaUtil word? you may be able to do that locally?
-     Embeddings of characters in a word?
-     */
+    /* SEARCH words by the start of their spelling: the best matches first (see word.search) */
     public List<Word> searchWords(final String rawSearchString) {
+        return wordSearch.search(rawSearchString);
+    }
 
-        if (rawSearchString == null || rawSearchString.trim().length() == 0) {
-            return new ArrayList<>();
-        }
-        final String searchString = BanglaUtil.normalize(rawSearchString);
-
-        List<Word> words = wordCache.getWordsForSearchString(searchString);
-        if (words != null && words.size() > 0) {
-            return words;
-        }
-
-        words = wordStore.searchWords(searchString, Constants.SEARCH_SPELLING_LIMIT);
-        if (words != null && words.size() > 0) {
-            logger.info("@WL002 search result [size:" + words.size() + "] for spelling:\"" + searchString + "\" found in database and returning");
-            wordCache.cacheWordsForSearchString(searchString, words);
-            return words;
-        }
-
-        logger.info("@WL003 search result for spelling:\"" + searchString + "\" not found in database");
-        return new ArrayList<>();
+    /** Computes the answers of the most expensive searches ahead of time; meant for a background thread. */
+    public void warmSearchCache() {
+        wordSearch.warmCache(Constants.SEARCH_WARM_PAUSE_MS);
     }
 
     /** Number of ACTIVE words, i.e. what users can actually look up. */

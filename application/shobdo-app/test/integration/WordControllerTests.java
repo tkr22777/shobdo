@@ -600,6 +600,50 @@ public class WordControllerTests extends WithApplication {
         });
     }
 
+    private List<String> searchSpellings(final String searchString) {
+        JsonObject jsonObject = new JsonObject();
+        jsonObject.addProperty(Constants.KEY_SEARCH_STRING, searchString);
+        Result result = Helpers.route(Helpers.fakeRequest(POST,"/api/v1/words/search")
+            .bodyJson(JsonUtil.jStringToJNode(jsonObject.toString())));
+        Assert.assertEquals(Helpers.OK, result.status());
+        List<String> spellings = new ArrayList<>();
+        for (JsonNode node : JsonUtil.jStringToJNode(contentAsString(result))) {
+            spellings.add(node.get("spelling").asText());
+        }
+        return spellings;
+    }
+
+    @Test
+    public void searchWords_bestMatchesComeFirst() {
+        Arrays.asList("কর গোনা", "করাত", "করা", "কর")
+            .forEach(spelling -> wordLogic.createWord(Word.builder().spelling(spelling).build()));
+
+        Helpers.running(Helpers.fakeApplication(), () ->
+            Assert.assertEquals(Arrays.asList("কর", "করা", "করাত", "কর গোনা"), searchSpellings("কর")));
+    }
+
+    @Test
+    public void searchWords_regexCharactersInTheQueryAreText() {
+        Arrays.asList("ক(র", "কলম")
+            .forEach(spelling -> wordLogic.createWord(Word.builder().spelling(spelling).build()));
+
+        Helpers.running(Helpers.fakeApplication(), () -> {
+            Assert.assertEquals(Collections.singletonList("ক(র"), searchSpellings("ক("));
+            Assert.assertEquals(Collections.emptyList(), searchSpellings("ক."));  // "." is not "any character"
+        });
+    }
+
+    @Test
+    public void searchWords_aNewWordShowsUpInASearchThatWasAlreadyAnswered() {
+        wordLogic.createWord(Word.builder().spelling("করাত").build());
+
+        Helpers.running(Helpers.fakeApplication(), () -> {
+            Assert.assertEquals(Collections.singletonList("করাত"), searchSpellings("কর")); // now cached
+            wordLogic.createWord(Word.builder().spelling("করা").build());
+            Assert.assertEquals(Arrays.asList("করা", "করাত"), searchSpellings("কর"));
+        });
+    }
+
     @Test
     public void totalWords() {
         createWordsInDb(10);

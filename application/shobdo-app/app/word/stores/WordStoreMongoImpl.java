@@ -20,6 +20,8 @@ public class WordStoreMongoImpl implements WordStore {
 
     private final MongoCollection<Document> wordCollection;
     private static final ShobdoLogger log = new ShobdoLogger(WordStoreMongoImpl.class);
+    /** A one-letter search reads thousands of small documents; large batches keep the round trips few. */
+    private static final int SEARCH_BATCH_SIZE = 5000;
 
     public WordStoreMongoImpl(MongoCollection<Document> wordCollection) {
         this.wordCollection = wordCollection;
@@ -64,14 +66,15 @@ public class WordStoreMongoImpl implements WordStore {
     }
 
     @Override
-    public List<Word> searchWords(final String spellingQuery, final int limit) {
+    public List<Word> searchWords(final String spellingPrefix, final int limit) {
         final BasicDBObject query = Word.getActiveObjectQuery();
-        query.put(Constants.KEY_SPELLING, Pattern.compile("^" + spellingQuery + ".*"));
+        // quoted: characters like ( or * in what the user typed are text, not regex syntax
+        query.put(Constants.KEY_SPELLING, Pattern.compile("^" + Pattern.quote(spellingPrefix)));
 
         final MongoCursor<Document> cursor = wordCollection.find(query)
             .projection(Projections.include(Constants.MONGO_DOC_KEY_ID, Constants.KEY_SPELLING))
             .limit(limit)
-            .batchSize(100)
+            .batchSize(SEARCH_BATCH_SIZE)
             .iterator();
 
         final List<Word> result = new ArrayList<>();
@@ -82,7 +85,7 @@ public class WordStoreMongoImpl implements WordStore {
                 .spelling(doc.getString(Constants.KEY_SPELLING))
                 .build());
         }
-        log.debug("@WDMI006 searching words by spelling: " + spellingQuery + " results: " + result.size());
+        log.debug("@WDMI006 searching words by spelling: " + spellingPrefix + " results: " + result.size());
         return result;
     }
 
