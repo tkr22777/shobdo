@@ -1366,8 +1366,6 @@ ul { list-style: none; }
   margin: 12px 0 4px;
 }
 
-.contribute-label .required { color: var(--accent); }
-
 .contribute-input {
   width: 100%;
   box-sizing: border-box;
@@ -1379,30 +1377,9 @@ ul { list-style: none; }
   border-radius: 6px;
 }
 
-.contribute-textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  font-size: .9rem;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  resize: vertical;
-  font-family: inherit;
-}
-
-.contribute-select {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  font-size: .85rem;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  cursor: pointer;
-}
+.contribute-input:focus-visible,
+.contribute-submit:focus-visible,
+.contribute-notice-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .contribute-submit {
   margin-top: 16px;
@@ -1417,22 +1394,49 @@ ul { list-style: none; }
 }
 
 .contribute-submit:disabled { opacity: .5; cursor: default; }
-.contribute-submit.small { margin-top: 8px; padding: 6px 16px; font-size: .8rem; }
 
-.contribute-cancel {
+.contribute-error   { color: var(--danger, #e05); font-size: .85rem; margin-top: 8px; }
+
+/* What happened to the suggestion that was just submitted, with the next step where there is one */
+.contribute-notice {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--muted);
+  border-radius: 6px;
+  background: var(--subtle);
+  color: var(--text);
+  font-size: .85rem;
+  line-height: 1.6;
+}
+
+.contribute-notice > p { margin: 0; }
+.contribute-notice--ok { border-left-color: var(--accent); }
+.contribute-notice--error { border-left-color: var(--danger, #e05); }
+.contribute-notice-word { font-weight: 700; overflow-wrap: anywhere; }
+
+.contribute-notice-action {
   margin-top: 8px;
-  margin-left: 8px;
   padding: 6px 14px;
   background: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--accent);
   border-radius: 6px;
-  font-size: .8rem;
-  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--accent);
   cursor: pointer;
 }
 
-.contribute-success { color: var(--accent); font-size: .85rem; margin-top: 8px; }
-.contribute-error   { color: var(--danger, #e05); font-size: .85rem; margin-top: 8px; }
+.contribute-notice-action:hover { background: var(--accent-light); }
+.contribute-notice .google-sign-in { margin-top: 8px; }
+
+/* Phones: no zoom when the field gets the focus, and buttons large enough to touch */
+@media (max-width: 640px) {
+  .contribute-panel { padding: 20px 16px; max-width: none; }
+  .contribute-input { font-size: 16px; padding: 10px 12px; }
+  .contribute-submit { width: 100%; min-height: 44px; font-size: .95rem; }
+  .contribute-notice-action { min-height: 40px; }
+}
 
 /* My Submissions list */
 .submissions-list {
@@ -1466,53 +1470,6 @@ ul { list-style: none; }
 
 .submission-word { font-weight: 600; color: var(--text); }
 .submission-text { color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-/* Inline meaning edit form (in WordDetail) */
-.meaning-edit-btn {
-  background: none;
-  border: none;
-  font-size: .75rem;
-  color: var(--muted);
-  cursor: pointer;
-  margin-left: 6px;
-  opacity: .5;
-  vertical-align: middle;
-}
-
-.meaning-edit-btn:hover { opacity: 1; }
-
-.meaning-edit-form {
-  background: var(--subtle);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 14px;
-  margin: 8px 0;
-}
-
-.meaning-edit-row {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.meaning-edit-row .contribute-select { flex: 0 0 140px; }
-.meaning-edit-row .contribute-input  { flex: 1; }
-
-.meaning-edit-actions { display: flex; align-items: center; }
-
-.add-meaning-btn {
-  margin-top: 16px;
-  background: none;
-  border: 1px dashed var(--border);
-  border-radius: 6px;
-  padding: 7px 16px;
-  font-size: .8rem;
-  color: var(--muted);
-  cursor: pointer;
-  width: 100%;
-}
-
-.add-meaning-btn:hover { border-color: var(--accent); color: var(--accent); }
 
 /* ============================================================
    ADMIN PANEL

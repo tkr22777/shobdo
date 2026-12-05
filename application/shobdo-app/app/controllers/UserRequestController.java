@@ -2,6 +2,7 @@ package controllers;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import common.stores.MongoStoreFactory;
+import exceptions.SuggestionRefused;
 import play.libs.Json;
 import play.mvc.BodyParser;
 import play.mvc.Controller;
@@ -17,6 +18,7 @@ import word.stores.WordStoreMongoImpl;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class UserRequestController extends Controller {
@@ -38,6 +40,7 @@ public class UserRequestController extends Controller {
         return Optional.ofNullable(session("userId")).orElse(null);
     }
 
+    /* A signed-in user suggests a new word. A refusal answers {"error", "code"}; see suggestionRefused. */
     @BodyParser.Of(BodyParser.Json.class)
     public Result createUserRequestForWordCreation() {
         final String submitterId = currentUserId();
@@ -46,26 +49,26 @@ public class UserRequestController extends Controller {
         }
         final JsonNode wordJson = request().body().asJson();
         return ControllerUtils.executeEndpoint("", "", "WordCreationRequest", new HashMap<>(),
-            () -> created(
-                requestLogic.createUserRequestForWordCreation(wordJson, submitterId)
-                    .jsonNode()
-            )
+            () -> {
+                try {
+                    return created(
+                        requestLogic.createUserRequestForWordCreation(wordJson, submitterId)
+                            .jsonNode()
+                    );
+                } catch (SuggestionRefused ex) {
+                    return suggestionRefused(ex);
+                }
+            }
         );
     }
 
-    @BodyParser.Of(BodyParser.Json.class)
-    public Result createUserRequestForWordUpdate(final String wordId) {
-        final String submitterId = currentUserId();
-        if (submitterId == null) {
-            return unauthorized(Json.toJson(Collections.singletonMap("error", "Sign in required")));
-        }
-        final JsonNode wordJson = request().body().asJson();
-        return ControllerUtils.executeEndpoint("", "", "WordUpdateRequest", new HashMap<>(),
-            () -> ok(
-                requestLogic.createUserRequestForWordUpdate(wordId, wordJson, submitterId)
-                    .jsonNode()
-            )
-        );
+    /* 400 for a spelling that is not acceptable; 409 for a word the dictionary has or that is already suggested */
+    private static Result suggestionRefused(final SuggestionRefused ex) {
+        final Map<String, String> answer = new HashMap<>();
+        answer.put("error", ex.getMessage());
+        answer.put("code", ex.getCode());
+        final int status = SuggestionRefused.INVALID_SPELLING.equals(ex.getCode()) ? BAD_REQUEST : CONFLICT;
+        return status(status, Json.toJson(answer));
     }
 
     public Result getUserRequest(final String requestId) {
@@ -111,50 +114,6 @@ public class UserRequestController extends Controller {
                 requestLogic.approveUserRequest(requestId, approverId);
                 return ok();
             }
-        );
-    }
-
-    @BodyParser.Of(BodyParser.Json.class)
-    public Result createUserRequestForMeaningCreation(final String wordId) {
-        final String submitterId = currentUserId();
-        if (submitterId == null) {
-            return unauthorized(Json.toJson(Collections.singletonMap("error", "Sign in required")));
-        }
-        final JsonNode meaningJson = request().body().asJson();
-        return ControllerUtils.executeEndpoint("", "", "MeaningCreationRequest", new HashMap<>(),
-            () -> created(
-                requestLogic.createUserRequestForMeaningCreation(wordId, meaningJson, submitterId)
-                    .jsonNode()
-            )
-        );
-    }
-
-    @BodyParser.Of(BodyParser.Json.class)
-    public Result createUserRequestForMeaningUpdate(final String wordId) {
-        final String submitterId = currentUserId();
-        if (submitterId == null) {
-            return unauthorized(Json.toJson(Collections.singletonMap("error", "Sign in required")));
-        }
-        final JsonNode meaningJson = request().body().asJson();
-        return ControllerUtils.executeEndpoint("", "", "MeaningUpdateRequest", new HashMap<>(),
-            () -> created(
-                requestLogic.createUserRequestForMeaningUpdate(wordId, meaningJson, submitterId)
-                    .jsonNode()
-            )
-        );
-    }
-
-    @BodyParser.Of(BodyParser.Json.class)
-    public Result createUserRequestForMeaningDeletion(final String wordId, final String meaningId) {
-        final String submitterId = currentUserId();
-        if (submitterId == null) {
-            return unauthorized(Json.toJson(Collections.singletonMap("error", "Sign in required")));
-        }
-        return ControllerUtils.executeEndpoint("", "", "MeaningDeletionRequest", new HashMap<>(),
-            () -> created(
-                requestLogic.createUserRequestForMeaningDeletion(wordId, meaningId, submitterId)
-                    .jsonNode()
-            )
         );
     }
 }
