@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useLikes } from '../context/LikeContext';
+import { toBengaliDigits } from '../lib/bengali';
+import { initialsOf } from './AuthSlot';
+import GoogleSignIn from './GoogleSignIn';
 
 const REPO_URL = 'https://github.com/tkr22777/shobdo';
 
@@ -99,8 +103,58 @@ function StatusCheck() {
   );
 }
 
-export default function SettingsPage() {
-  const { user, signOut } = useAuth();
+// Who is signed in, or how to sign in. First on the page: on phones this is the account entry.
+function AccountSection({ onShowLiked }) {
+  const { user, loading, signOut } = useAuth();
+
+  let content;
+  if (loading) {
+    content = <p className="settings-body-text settings-muted">অ্যাকাউন্টের তথ্য দেখা হচ্ছে…</p>;
+  } else if (user) {
+    content = (
+      <>
+        <div className="settings-account-row">
+          <span className="avatar avatar--static" aria-hidden="true">{initialsOf(user)}</span>
+          <div className="settings-account-id">
+            <span className="settings-account-name">{user.name || user.email}</span>
+            {user.name && user.email && (
+              <span className="settings-account-email">{user.email}</span>
+            )}
+          </div>
+          <span className="settings-account-state">সাইন ইন করা আছে</span>
+        </div>
+        <div className="settings-account-actions">
+          <button type="button" className="hc-refresh-btn" onClick={onShowLiked}>
+            <span aria-hidden="true">♥</span> পছন্দের শব্দ
+          </button>
+          <button type="button" className="settings-signout-btn" onClick={signOut}>
+            সাইন আউট
+          </button>
+        </div>
+      </>
+    );
+  } else {
+    content = (
+      <>
+        <p className="settings-body-text">
+          আপনি সাইন ইন করেননি। সাইন ইন করলে পছন্দের শব্দ জমিয়ে রাখতে এবং শব্দ যোগ ও
+          সম্পাদনায় অবদান রাখতে পারবেন।
+        </p>
+        <GoogleSignIn />
+      </>
+    );
+  }
+
+  return (
+    <div className="settings-section settings-account">
+      <div className="settings-section-title">অ্যাকাউন্ট</div>
+      {content}
+    </div>
+  );
+}
+
+export default function SettingsPage({ onShowLiked }) {
+  const { likeLimit } = useLikes();
 
   return (
     <div className="settings-page">
@@ -108,6 +162,8 @@ export default function SettingsPage() {
         <div className="article-kicker">SETTINGS</div>
         <h1 className="article-headline">সেটিংস</h1>
       </div>
+
+      <AccountSection onShowLiked={onShowLiked} />
 
       {/* About */}
       <div className="settings-section">
@@ -127,27 +183,14 @@ export default function SettingsPage() {
           শব্দ পছন্দ করার সুবিধাটি (♥) এখনও বিটা পর্যায়ে আছে। তাই আপনার পছন্দের
           শব্দগুলোর হিসাব সবসময় ঠিকঠাক না-ও থাকতে পারে।
         </p>
+        <p className="settings-body-text">
+          একজন সর্বোচ্চ {toBengaliDigits(likeLimit)}টি শব্দ পছন্দে রাখতে পারেন। সীমা পূর্ণ
+          হলে একটি শব্দ সরালে নতুন শব্দের জায়গা হবে।
+        </p>
       </div>
 
       {/* Status */}
       <StatusCheck />
-
-      {/* Account */}
-      <div className="settings-section">
-        <div className="settings-section-title">অ্যাকাউন্ট</div>
-        {user ? (
-          <div className="settings-account-row">
-            <span className="settings-account-name">{user.name || user.email}</span>
-            <button className="settings-signout-btn" onClick={signOut}>
-              সাইন আউট
-            </button>
-          </div>
-        ) : (
-          <p className="settings-body-text" style={{ opacity: 0.65 }}>
-            সাইন ইন করলে শব্দ যোগ ও সম্পাদনায় অবদান রাখতে পারবেন।
-          </p>
-        )}
-      </div>
     </div>
   );
 }

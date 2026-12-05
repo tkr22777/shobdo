@@ -11,6 +11,7 @@ import WordDetail from './components/WordDetail';
 import AdminPanel from './components/AdminPanel';
 import ContributePanel from './components/ContributePanel';
 import ReviewPanel from './components/ReviewPanel';
+import AuthToast from './components/AuthToast';
 
 // Parse /bn/word/ধরা  or  /bn-en/word/ধরা  or legacy ?word=ধরা
 function parseCurrentUrl() {
@@ -35,6 +36,15 @@ function buildWordUrl(spelling, lang = 'bn', targetLang = null, query = '') {
   return url;
 }
 
+// On phones the whole page scrolls and the article sits below the word list, so a page that
+// opens there could be out of sight. Wider screens always show the article.
+function revealArticle() {
+  if (!window.matchMedia('(max-width: 640px)').matches) return;
+  requestAnimationFrame(() => {
+    document.getElementById('wordMeaning')?.scrollIntoView({ block: 'start' });
+  });
+}
+
 function debounce(fn, ms) {
   let t;
   return (...args) => {
@@ -51,7 +61,7 @@ export default function App() {
   const [searchResults, setSearchResults] = useState(null); // null = not yet searched
   const [selectedSpelling, setSelectedSpelling] = useState(null);
   const [wordDetail, setWordDetail] = useState(null);
-  const [viewMode, setViewMode] = useState('empty'); // 'empty' | 'word' | 'settings' | 'admin' | 'contribute' | 'review'
+  const [viewMode, setViewMode] = useState('empty'); // 'empty' | 'word' | 'settings' | 'liked' | 'admin' | 'contribute' | 'review'
   const [panelWidth, setPanelWidth] = useState(260);
   const [theme, setTheme] = useLocalStorage('theme', 'green');
 
@@ -223,15 +233,32 @@ export default function App() {
     navigator.clipboard.writeText(url.toString()).catch(() => {});
   }, [searchQuery, selectedSpelling, viewMode]);
 
-  const handleSettings = useCallback((e) => {
-    e.preventDefault();
-    setViewMode('settings');
+  // Settings and liked words have no address of their own, like the other pages below
+  const showPage = useCallback((mode) => {
+    setViewMode(mode);
     setWordDetail(null);
     setSelectedSpelling(null);
     if (!isInitialLoad.current) {
       window.history.replaceState({}, '', '/');
     }
+    revealArticle();
   }, []);
+
+  const handleSettings = useCallback((e) => {
+    e?.preventDefault();
+    showPage('settings');
+  }, [showPage]);
+
+  const handleLiked = useCallback((e) => {
+    e?.preventDefault();
+    showPage('liked');
+  }, [showPage]);
+
+  // A word opened from the liked-words page
+  const handleOpenLikedWord = useCallback((spelling) => {
+    handleNavigate(spelling);
+    revealArticle();
+  }, [handleNavigate]);
 
   const handleAdmin = useCallback((e) => {
     e.preventDefault();
@@ -356,7 +383,9 @@ export default function App() {
     : '';
   const pageTitle = isWordView
     ? `${wordDetail.spelling} - অর্থ ও সংজ্ঞা | শব্দ`
-    : 'শব্দ - বাংলা শব্দকোষ এবং অভিধান | Shobdo - Bengali Dictionary';
+    : viewMode === 'liked'
+      ? 'পছন্দের শব্দ | শব্দ'
+      : 'শব্দ - বাংলা শব্দকোষ এবং অভিধান | Shobdo - Bengali Dictionary';
   const pageDesc = isWordView
     ? `${wordDetail.spelling} এর অর্থ: ${firstMeaningText}`.slice(0, 160)
     : 'শব্দ - সহজ ও দ্রুত বাংলা শব্দকোষ অনলাইন অভিধান। বাংলা শব্দ খুঁজুন, অর্থ জানুন এবং ব্যবহার শিখুন।';
@@ -374,7 +403,7 @@ export default function App() {
         <meta property="og:url" content={pageUrl} />
         <link rel="canonical" href={pageUrl} />
       </Helmet>
-      <Masthead onNavigate={handleNavigate} />
+      <Masthead onNavigate={handleNavigate} onShowLiked={handleLiked} onShowAccount={handleSettings} />
       <SearchBar
         value={searchQuery}
         transliterated={transliterated}
@@ -414,6 +443,8 @@ export default function App() {
             data={wordDetail}
             viewMode={viewMode}
             onTagClick={handleTagClick}
+            onOpenWord={handleOpenLikedWord}
+            onShowLiked={handleLiked}
           />
         )}
       </main>
@@ -438,6 +469,8 @@ export default function App() {
           </div>
           <div className="footer-links">
             <a href="#" onClick={handleSettings}>সেটিংস</a>
+            <span>·</span>
+            <a href="#" onClick={handleLiked}>পছন্দের শব্দ</a>
             {user && (
               <>
                 <span>·</span>
@@ -459,6 +492,7 @@ export default function App() {
           </div>
         </div>
       </footer>
+      <AuthToast />
     </>
   );
 }

@@ -4,10 +4,15 @@ import { useAuth } from './AuthContext';
 
 const LikeContext = createContext(null);
 
+// Liked words one user can have. The server enforces it and tells its own number with
+// every answer that is about the limit; this is what is shown until then.
+const DEFAULT_LIKE_LIMIT = 200;
+
 export function LikeProvider({ children }) {
   const { user } = useAuth();
   const [liked, setLiked] = useState(new Set());
   const [likeCounts, setLikeCounts] = useState(new Map());
+  const [likeLimit, setLikeLimit] = useState(DEFAULT_LIKE_LIMIT);
   const inFlight = useRef(new Set()); // word ids with a like/unlike request still running
 
   useEffect(() => {
@@ -36,9 +41,23 @@ export function LikeProvider({ children }) {
     }
   }, []);
 
+  // What the server says the limit is (the liked-words page and a refused like both carry it)
+  const noteLikeLimit = useCallback((limit) => {
+    if (Number.isInteger(limit) && limit > 0) setLikeLimit(limit);
+  }, []);
+
+  // Adds words the server just listed as liked, so their hearts are filled
+  const mergeLiked = useCallback((wordIds) => {
+    setLiked(prev => {
+      const missing = wordIds.filter(id => !prev.has(id));
+      return missing.length ? new Set([...prev, ...missing]) : prev;
+    });
+  }, []);
+
   // Likes (wantLiked: true) or unlikes a word. The heart and the count change only after the
   // server confirmed the request. Resolves to 'ok', 'busy' (a request for this word is still
-  // running), 'auth' (401: the session is no longer valid) or 'error'.
+  // running), 'auth' (401: the session is no longer valid), 'limit' (the user already has as
+  // many liked words as allowed), 'gone' (the word is no longer in the dictionary) or 'error'.
   const setLike = useCallback(async (wordId, wantLiked) => {
     if (inFlight.current.has(wordId)) return 'busy';
     inFlight.current.add(wordId);
@@ -58,14 +77,22 @@ export function LikeProvider({ children }) {
       await fetchLikeCount(wordId);
       return 'ok';
     } catch (err) {
-      return err && err.status === 401 ? 'auth' : 'error';
+      if (err?.status === 401) return 'auth';
+      if (err?.code === 'LIKE_LIMIT_REACHED') {
+        noteLikeLimit(err.limit);
+        return 'limit';
+      }
+      if (err?.code === 'WORD_NOT_FOUND') return 'gone';
+      return 'error';
     } finally {
       inFlight.current.delete(wordId);
     }
-  }, [fetchLikeCount]);
+  }, [fetchLikeCount, noteLikeLimit]);
 
   return (
-    <LikeContext.Provider value={{ liked, likeCounts, setLike, fetchLikeCount }}>
+    <LikeContext.Provider
+      value={{ liked, likeCounts, likeLimit, setLike, fetchLikeCount, mergeLiked, noteLikeLimit }}
+    >
       {children}
     </LikeContext.Provider>
   );

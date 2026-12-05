@@ -2,17 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLikes } from '../context/LikeContext';
 
+import { toBengaliDigits } from '../lib/bengali';
+
 const NOTICE_MS = 3500;
+const LONG_NOTICE_MS = 7000; // for the message about the limit, which is longer
 
 const MESSAGES = {
   signIn: 'পছন্দ করতে সাইন ইন করুন',
   auth: 'সেশন শেষ হয়েছে, আবার সাইন ইন করুন',
+  gone: 'শব্দটি আর অভিধানে নেই',
   error: 'সংরক্ষণ করা যায়নি, আবার চেষ্টা করুন',
 };
 
+const limitMessage = (limit) =>
+  `পছন্দের সীমা (${toBengaliDigits(limit)}টি শব্দ) পূর্ণ হয়েছে। একটি সরালে জায়গা হবে।`;
+
 export default function LikeButton({ wordId }) {
   const { user } = useAuth();
-  const { liked, likeCounts, setLike } = useLikes();
+  const { liked, likeCounts, likeLimit, setLike } = useLikes();
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const noticeTimer = useRef(null);
@@ -23,10 +30,10 @@ export default function LikeButton({ wordId }) {
   const count = likeCounts.get(wordId) || 0;
 
   // A short message next to the button that goes away by itself.
-  const showNotice = (text) => {
+  const showNotice = (text, ms = NOTICE_MS) => {
     clearTimeout(noticeTimer.current);
     setNotice(text);
-    if (text) noticeTimer.current = setTimeout(() => setNotice(''), NOTICE_MS);
+    if (text) noticeTimer.current = setTimeout(() => setNotice(''), ms);
   };
 
   const handleClick = async (e) => {
@@ -39,7 +46,10 @@ export default function LikeButton({ wordId }) {
     setBusy(true);
     const result = await setLike(wordId, !isLiked);
     setBusy(false);
-    if (result !== 'busy') showNotice(MESSAGES[result] || '');
+    if (result === 'busy') return;
+    // At the limit nothing was stored, so the heart stays empty; the message says why
+    if (result === 'limit') showNotice(limitMessage(likeLimit), LONG_NOTICE_MS);
+    else showNotice(MESSAGES[result] || '');
   };
 
   const label = user ? (isLiked ? 'পছন্দ থেকে সরান' : 'পছন্দ করুন') : MESSAGES.signIn;

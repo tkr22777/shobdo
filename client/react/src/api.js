@@ -46,21 +46,37 @@ export async function signInWithGoogle(idToken) {
 }
 
 export async function signOut() {
-  await fetch('/api/v1/auth/logout', { method: 'POST' });
+  const res = await fetch('/api/v1/auth/logout', { method: 'POST' });
+  if (!res.ok) throw new Error('Sign-out failed');
 }
 
+// The like calls below throw on any failed response. The error carries the HTTP status
+// (401: not signed in, or the session is no longer valid) and, when the server gave them,
+// its "code" (LIKE_LIMIT_REACHED, WORD_NOT_FOUND) and the "limit" of likes per user.
+async function likeRequestFailed(res) {
+  const err = new Error('Like request failed');
+  err.status = res.status;
+  const body = await res.json().catch(() => null);
+  if (body && typeof body === 'object') {
+    err.code = body.code;
+    err.limit = body.limit;
+  }
+  return err;
+}
+
+// Ids of the words the signed-in user likes.
 export async function getLiked() {
   const res = await fetch('/api/v1/likes');
-  if (!res.ok) return [];
+  if (!res.ok) throw await likeRequestFailed(res);
   return res.json();
 }
 
-// The three calls below throw on any failed response; the error carries the HTTP status
-// (401: not signed in, or the session is no longer valid).
-function likeRequestFailed(res) {
-  const err = new Error('Like request failed');
-  err.status = res.status;
-  return err;
+// The liked-words page: { limit, count, words: [{ id, spelling, meaning, partOfSpeech }] },
+// newest like first.
+export async function getLikedWords() {
+  const res = await fetch('/api/v1/likes/words');
+  if (!res.ok) throw await likeRequestFailed(res);
+  return res.json();
 }
 
 // Idempotent on the server: liking an already liked word leaves it liked.
@@ -70,7 +86,7 @@ export async function likeWord(wordId) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ wordId }),
   });
-  if (!res.ok) throw likeRequestFailed(res);
+  if (!res.ok) throw await likeRequestFailed(res);
   return res.json();
 }
 
@@ -78,12 +94,12 @@ export async function unlikeWord(wordId) {
   const res = await fetch('/api/v1/likes/' + encodeURIComponent(wordId), {
     method: 'DELETE',
   });
-  if (!res.ok) throw likeRequestFailed(res);
+  if (!res.ok) throw await likeRequestFailed(res);
 }
 
 export async function getLikeCount(wordId) {
   const res = await fetch('/api/v1/likes/count/' + encodeURIComponent(wordId));
-  if (!res.ok) throw likeRequestFailed(res);
+  if (!res.ok) throw await likeRequestFailed(res);
   const data = await res.json();
   return data.count || 0;
 }

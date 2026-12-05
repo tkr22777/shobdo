@@ -907,8 +907,24 @@ ul { list-style: none; }
 }
 .theme-btn:hover { border-color: var(--accent); }
 .theme-btn.active { border-color: var(--accent); background: var(--accent); color: #fff; }
+.settings-muted { color: var(--muted); }
 .settings-account-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.settings-account-name { font-size: 0.9rem; color: var(--text); }
+.settings-account-id { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; }
+.settings-account-name { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+.settings-account-email { font-size: 0.78rem; color: var(--muted); overflow-wrap: anywhere; }
+.settings-account-state {
+  margin-left: auto;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-size: 0.72rem;
+  color: var(--accent-dark);
+  white-space: nowrap;
+}
+.settings-account-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.settings-account-actions .hc-refresh-btn span { color: #e05; }
+.settings-account-actions .settings-signout-btn { padding: 5px 16px; border-radius: 100px; font-size: 0.875rem; }
+.settings-account-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .settings-signout-btn {
   padding: 5px 14px;
   border-radius: 4px;
@@ -975,7 +991,8 @@ ul { list-style: none; }
 
 .footer-links {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 2px 12px;
   align-items: center;
   font-size: 0.7rem;
   color: var(--muted);
@@ -996,8 +1013,19 @@ ul { list-style: none; }
 
 /* Tablet and smaller: hide masthead side columns */
 @media (max-width: 860px) {
-  .mast-left, .mast-right { display: none; }
-  .mast-main { grid-template-columns: 1fr; }
+  .mast-left, .mast-meta { display: none; }
+  .mast-main { grid-template-columns: 1fr; position: relative; }
+  /* The account corner stays: the avatar or the sign-in icon at the right edge, clear of the
+     centred title. No transform here, so the sign-in popover keeps its place above the page. */
+  .mast-right {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    line-height: 1;
+  }
 }
 
 /* Mobile only (≤640px): stack panels vertically */
@@ -1042,15 +1070,20 @@ ul { list-style: none; }
   align-items: center;
   gap: 8px;
   justify-content: flex-end;
+  min-height: 28px; /* the same while loading, signed out and signed in */
   margin-bottom: 4px;
 }
 
 .avatar {
+  position: relative;
   width: 28px;
   height: 28px;
+  padding: 0;
+  border: none;
   border-radius: 50%;
   background: var(--accent);
   color: var(--bg);
+  font-family: inherit;
   font-size: .7rem;
   display: flex;
   align-items: center;
@@ -1060,14 +1093,44 @@ ul { list-style: none; }
   flex-shrink: 0;
 }
 
+.avatar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.avatar--static { cursor: default; }
+
 .auth-name {
   font-size: .75rem;
   color: var(--muted);
-  max-width: 80px;
+  max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Second row of the signed-in masthead corner: liked words and sign out */
+.auth-links {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 22px;
+  font-size: .75rem;
+}
+
+.auth-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  line-height: 22px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.auth-link:hover { color: var(--accent); }
+.auth-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.auth-link--liked { color: var(--accent-dark); font-weight: 600; }
+.auth-link--liked span { color: #e05; }
 
 .sign-in-btn {
   font-size: .75rem;
@@ -1127,14 +1190,22 @@ ul { list-style: none; }
   min-height: 44px;
 }
 
-.sign-in-google:empty { display: none; }
+.google-sign-in--failed .sign-in-google { display: none; }
+
+/* Left-aligned where the text around it is */
+.settings-account .sign-in-google,
+.liked-state .sign-in-google { justify-content: flex-start; }
 
 .sign-in-note {
   font-family: 'Noto Serif Bengali', serif;
   font-size: 0.78rem;
+  line-height: 1.5;
   color: var(--muted);
   margin-top: 8px;
 }
+
+/* Room for one line of status under Google's button, so a message does not move the page */
+.sign-in-status { min-height: 27px; }
 
 .sign-in-note--error { color: var(--danger, #e05); }
 
@@ -1163,6 +1234,75 @@ ul { list-style: none; }
   color: var(--bg);
   border-radius: 3px;
   padding: 1px 5px;
+}
+
+/* Phones and tablets: only the avatar or a sign-in icon, in the corner of the masthead */
+@media (max-width: 860px) {
+  .auth-slot { margin-bottom: 0; }
+  .auth-name,
+  .auth-slot .role-badge,
+  .auth-links { display: none; }
+
+  .avatar,
+  .sign-in-trigger {
+    position: relative;
+    width: 32px;
+    height: 32px;
+  }
+
+  /* A larger area to touch than the circle that is drawn */
+  .avatar::after,
+  .sign-in-trigger::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    bottom: -6px;
+    left: -6px;
+  }
+
+  .sign-in-trigger { justify-content: center; padding: 0; }
+  .sign-in-trigger svg { width: 16px; height: 16px; }
+
+  /* Still read out by screen readers */
+  .sign-in-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
+/* A short message that a sign-in or sign-out happened; it lies over the page and moves nothing */
+.site-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  z-index: 300;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 9px 18px;
+  border-radius: 20px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: 'Noto Serif Bengali', 'Source Serif 4', serif;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  text-align: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+  animation: toastIn 0.2s ease;
+}
+
+.site-toast:empty { display: none; }
+.site-toast--error { background: #b3261e; color: #fff; }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
 }
 
 /* ============================================================
@@ -1544,8 +1684,10 @@ ul { list-style: none; }
 
 .like-notice:empty { display: none; }
 
-/* In the word list the message opens to the left of the heart, inside the card */
-.word-card .like-notice {
+/* In the word list and on the liked-words page the message opens to the left of the heart,
+   inside the row */
+.word-card .like-notice,
+.liked-row .like-notice {
   top: 50%;
   right: 100%;
   transform: translateY(-50%);
@@ -1561,6 +1703,148 @@ ul { list-style: none; }
 .word-card .like-btn {
   flex-shrink: 0;
   margin-left: 8px;
+}
+
+/* ── Liked words page ────────────────────────────────── */
+.liked-page { max-width: 620px; padding: 8px 0 48px; }
+
+.liked-count {
+  min-height: 1.6em;
+  margin: -4px 0 8px;
+  font-family: 'Noto Serif Bengali', 'Source Serif 4', serif;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.liked-count-number { font-weight: 700; color: var(--text); }
+.liked-count-full { font-weight: 600; color: var(--accent-dark); }
+
+.liked-list,
+.liked-skeleton,
+.liked-state { border-top: 1px solid var(--border); }
+
+.liked-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* The whole row except the heart opens the word */
+.liked-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px 12px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: 'Noto Serif Bengali', 'Source Serif 4', serif;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.liked-open:hover .liked-spelling { color: var(--accent-dark); }
+.liked-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+
+.liked-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.liked-spelling {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+  transition: color 0.15s ease;
+}
+
+.liked-pos {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-style: italic;
+  color: var(--accent);
+}
+
+.liked-meaning {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.liked-meaning--none { font-style: italic; color: var(--muted); }
+
+/* An unliked word stays until the page is left: dimmed, its heart empty, one click to undo */
+.liked-row--removed .liked-open { opacity: 0.55; }
+
+.liked-removed-note {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.liked-row .like-btn { padding: 10px; font-size: 1.2rem; }
+.liked-row .like-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+.liked-row .like-count { display: none; } /* the list is about one's own likes */
+.liked-row .like-notice { max-width: 240px; }
+
+/* Empty, error and signed-out states */
+.liked-state { padding: 24px 0; }
+
+.liked-state-title {
+  margin-bottom: 6px;
+  font-family: 'Noto Serif Bengali', 'Source Serif 4', serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.liked-state-hint {
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.liked-skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.liked-skeleton-bar {
+  display: block;
+  width: 70%;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--border);
+  animation: hc-pulse 1.2s ease-in-out infinite;
+}
+
+.liked-skeleton-bar--word { width: 28%; height: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .liked-skeleton-bar,
+  .site-toast { animation: none; }
 }
 
 /* ── Status page ─────────────────────────────────────── */

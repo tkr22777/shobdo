@@ -9,7 +9,7 @@ GitHub issues are the source of truth — this file is a human-readable summary.
 
 1. **Search quick wins** (#148): ranking, input escaping and a warmed cache are done in the backend; still open: search all Ridmik candidates (frontend).
 2. **Phonetic folding** (#148, 2–3 days): `rishi`/`hrishi` and near-miss spellings find the word; needs a search key per word.
-3. **My words page** (#150, ~1 day): liked words for logged-in users; first confirm login works on production (#85).
+3. **My words page** (#150): built (beta); still open: confirm login works on production (#85), remove likes when their word is deleted.
 4. **Study mode** (#151, 2–3 days): flashcards first, timed game later.
 5. **Data polish** (#144 remainder, then #145): foreign text in synonym lists; reciprocal synonyms.
 
@@ -144,10 +144,11 @@ See: https://github.com/tkr22777/shobdo/security/dependabot
 
 ## Learning & Personalisation
 
-### [ ] My words page — liked words for logged-in users — #150
-Parked. Login (Google) and likes already work, but `GET /api/v1/likes` returns only ids and the UI has no page for them. Add an account page
-("আমার শব্দ") listing the user's liked words with their first meaning, newest first, with unlike and open-word actions. Backend: return the
-words with spelling and first meaning in one call (no N+1). It is also the word source for study mode (#151).
+### [x] My words page — liked words for logged-in users — #150
+Built as a beta: the "পছন্দের শব্দ" page (footer link, masthead link, account block in settings) lists the liked words with one meaning,
+newest first, with unlike and open-word actions; `GET /api/v1/likes/words` returns them in one call. A user can like at most 200 words.
+Still open: a like whose word is deleted later keeps its place under the limit; sign-in on production (#85). It is also the word source
+for study mode (#151).
 
 ### [ ] Study mode — random self-study of words and meanings — #151
 Parked. Flashcards (reveal the meaning, "knew it / didn't") and/or a timed multiple-choice game (e.g. 60 s, 4 meanings, distractors from the same

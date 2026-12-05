@@ -13,6 +13,7 @@ import utilities.ShobdoLogger;
 import word.objects.Word;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -50,6 +51,21 @@ public class WordStoreMongoImpl implements WordStore {
         final Document wordDoc = wordCollection.find(query).first();
         log.debug("@WDMI004 getBySpelling spelling: " + spelling + " MongoDoc:" + wordDoc);
         return wordDoc == null ? null: Word.fromBsonDoc(wordDoc);
+    }
+
+    @Override
+    public List<Word> getByIds(final Collection<String> wordIds) {
+        final List<Word> result = new ArrayList<>();
+        if (wordIds == null || wordIds.isEmpty()) {
+            return result;
+        }
+        final BasicDBObject query = Word.getActiveObjectQuery();
+        query.put(Constants.MONGO_DOC_KEY_ID, new BasicDBObject("$in", new ArrayList<>(wordIds)));
+        for (final Document wordDoc : wordCollection.find(query)) {
+            result.add(Word.fromBsonDoc(wordDoc));
+        }
+        log.debug("getByIds asked: " + wordIds.size() + " found: " + result.size());
+        return result;
     }
 
     @Override
