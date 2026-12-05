@@ -34,6 +34,8 @@ cp deploy/local.env.template deploy/local.env
 
 `deploy/local.env` is gitignored and never committed.
 
+Set `SHOBDO_SESSION_SECRET` in it (`openssl rand -base64 48`). It signs the session cookie; the backend refuses to start in Docker or production without it.
+
 ### 2. Set up Google OAuth
 
 Sign-in uses Google Identity Services. You need a Google OAuth client ID:

@@ -48,6 +48,7 @@ spin-up-dockerized-service-only:
 		--env SHOBDO_MONGODB_HOSTNAME=${MONGO_HOST_IP} \
 		--env SHOBDO_REDIS_HOSTNAME=${REDIS_HOST_IP} \
 		--env SHOBDO_MONGODB_CONNECTION_STRING=${MONGO_CONNECTION_STRING} \
+		--env SHOBDO_SESSION_SECRET \
 		-p ${SHOBDO_PORT}:9000 --name shobdo-instance -i -t ${DOCKER_IMAGE_NAME}
 
 spin-up-dockerized-service-clean-slate: spin-up-mongodb-container spin-up-redis-container
@@ -57,6 +58,7 @@ spin-up-dockerized-service-clean-slate: spin-up-mongodb-container spin-up-redis-
 		--env SHOBDO_MONGODB_HOSTNAME=${MONGO_HOST_IP} \
 		--env SHOBDO_REDIS_HOSTNAME=${REDIS_HOST_IP} \
 		--env SHOBDO_MONGODB_CONNECTION_STRING=${MONGO_CONNECTION_STRING} \
+		--env SHOBDO_SESSION_SECRET \
 		-p ${SHOBDO_PORT}:9000 --name shobdo-instance -i -t ${DOCKER_IMAGE_NAME}
 
 spin-up-mongodb-container:
