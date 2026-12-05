@@ -51,14 +51,11 @@ GET     /api/v1/words                                    controllers.WordControl
 POST    /api/v1/words/search                             controllers.WordController.searchWordsBySpelling()
 
 ##############################
-# User Request APIs for Word :
+# User Request APIs (a user can suggest a new word, nothing else) :
 ##############################
 
-# Submit request to create a new word:
+# Suggest a new word:
 POST    /api/v1/requests/words                           controllers.UserRequestController.createUserRequestForWordCreation()
-
-# Submit request to update an existing word:
-PUT     /api/v1/requests/words/:wordId                   controllers.UserRequestController.createUserRequestForWordUpdate(wordId: String)
 
 # List all pending requests (REVIEWER+):
 GET     /api/v1/requests                                 controllers.UserRequestController.listPendingRequests()
@@ -71,15 +68,6 @@ GET     /api/v1/requests/:requestId                      controllers.UserRequest
 
 # Approve a pending user request (REVIEWER+):
 POST    /api/v1/requests/:requestId/approve              controllers.UserRequestController.approveUserRequest(requestId: String)
-
-# Submit request to add a new meaning to an existing word:
-POST    /api/v1/requests/words/:wordId/meanings                          controllers.UserRequestController.createUserRequestForMeaningCreation(wordId: String)
-
-# Submit request to update an existing meaning:
-PUT     /api/v1/requests/words/:wordId/meanings                          controllers.UserRequestController.createUserRequestForMeaningUpdate(wordId: String)
-
-# Submit request to delete an existing meaning:
-DELETE  /api/v1/requests/words/:wordId/meanings/:meaningId               controllers.UserRequestController.createUserRequestForMeaningDeletion(wordId: String, meaningId: String)
 
 ##############################
 # CRUDL API for word meanings:

@@ -104,8 +104,10 @@ export async function getLikeCount(wordId) {
   return data.count || 0;
 }
 
-// Word creation requests accept spelling only.
-// Meanings must be submitted as separate requests once the word is approved.
+// Suggests a new word for the dictionary; a reviewer adds it. Returns the stored request.
+// Throws on any failed response. The error carries the HTTP status (401: not signed in, or the
+// session is no longer valid) and, when the server gave one, its "code": WORD_EXISTS (the word
+// is in the dictionary), ALREADY_SUGGESTED (it is waiting for a reviewer), INVALID_SPELLING.
 export async function submitWordCreation(spelling) {
   const res = await fetch('/api/v1/requests/words', {
     method: 'POST',
@@ -113,40 +115,11 @@ export async function submitWordCreation(spelling) {
     body: JSON.stringify({ spelling }),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || 'Submission failed');
-  }
-  return res.json();
-}
-
-export async function submitMeaningCreation(wordId, meaningText, partOfSpeech, exampleSentence) {
-  const meaning = { text: meaningText };
-  if (partOfSpeech) meaning.partOfSpeech = partOfSpeech;
-  if (exampleSentence) meaning.exampleSentence = exampleSentence;
-  const res = await fetch('/api/v1/requests/words/' + encodeURIComponent(wordId) + '/meanings', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(meaning),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || 'Submission failed');
-  }
-  return res.json();
-}
-
-export async function submitMeaningUpdate(wordId, meaningId, meaningText, partOfSpeech, exampleSentence) {
-  const meaning = { id: meaningId, text: meaningText };
-  if (partOfSpeech) meaning.partOfSpeech = partOfSpeech;
-  if (exampleSentence) meaning.exampleSentence = exampleSentence;
-  const res = await fetch('/api/v1/requests/words/' + encodeURIComponent(wordId) + '/meanings', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(meaning),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || 'Submission failed');
+    const err = new Error('Submission failed');
+    err.status = res.status;
+    const body = await res.json().catch(() => null);
+    if (body && typeof body === 'object') err.code = body.code;
+    throw err;
   }
   return res.json();
 }

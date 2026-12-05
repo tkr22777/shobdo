@@ -127,63 +127,57 @@ An "অ্যাডমিন" link will appear in the site footer. From there yo
 
 ## User Request (Contribution) System
 
-Signed-in users can suggest changes to the dictionary. All suggestions are queued as **pending requests** and only take effect after a REVIEWER approves them.
+Signed-in users can suggest one thing: a **new word** that is missing from the dictionary. A suggestion is queued as a **pending request** and the word is created only after a REVIEWER approves it. Meanings and edits cannot be suggested.
 
 ### How it works
 
 ```
-User submits request → stored as PENDING → REVIEWER approves → change applied to dictionary
+User suggests a word → stored as PENDING → REVIEWER approves → word created in the dictionary
 ```
 
-The request body is stored verbatim. Approval replays it against the live word store.
+Only the spelling is stored, trimmed and in Unicode NFC form. Approval creates the word through `WordLogic`; the new word starts without meanings.
 
 ### Enabling crowdsourcing
 
 1. **Bootstrap an OWNER** (see above)
 2. Sign in to the app and open **অ্যাডমিন** in the footer
 3. Assign the **REVIEWER** role to trusted users from the Admin panel
-4. Signed-in users can now submit suggestions; REVIEWERs will approve them
+4. Signed-in users can now suggest words; REVIEWERs approve them
 
 ### Submission flows
 
 | What | Who | How |
 |---|---|---|
 | Suggest a new word | Any signed-in user | "অবদান" panel in footer → "নতুন শব্দ" tab |
-| Suggest a new meaning | Any signed-in user | Open a word → click **✏** next to any meaning or **+ অর্থ যোগ করুন** at the bottom |
-| Suggest edits to a meaning | Any signed-in user | Open a word → click **✏** next to the meaning |
 | View my submissions | Any signed-in user | "অবদান" panel → "আমার জমা" tab |
-
-> **Note:** Word creation accepts a spelling only — meanings cannot be included in the initial request. Once the word is approved and visible, meanings can be suggested separately via the inline buttons.
-
-### Approval flow (REVIEWER+)
-
-Pending requests are approved via the API:
-
-```
-POST /api/v1/requests/:requestId/approve
-```
-
-Requires a session with `REVIEWER`, `ADMIN`, or `OWNER` role. Returns `200 OK` on success.
-The reviewer's userId is recorded on the request as part of the audit trail.
+| Approve | REVIEWER+ | "পর্যালোচনা" panel in footer |
 
 ### API reference
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `POST` | `/api/v1/requests/words` | signed in | Submit word creation request. Body: `{ "spelling": "শব্দ" }` |
-| `PUT` | `/api/v1/requests/words/:wordId` | signed in | Submit word update request. Body: Word JSON (spelling only — meanings are not updated via this endpoint) |
-| `POST` | `/api/v1/requests/words/:wordId/meanings` | signed in | Submit meaning creation request. Body: `{ "text": "...", "partOfSpeech": "...", "exampleSentence": "..." }` |
-| `PUT` | `/api/v1/requests/words/:wordId/meanings` | signed in | Submit meaning update request. Body: Meaning JSON with `id` field set |
-| `DELETE` | `/api/v1/requests/words/:wordId/meanings/:meaningId` | signed in | Submit meaning deletion request |
+| `POST` | `/api/v1/requests/words` | signed in | Suggest a new word. Body: `{ "spelling": "শব্দ" }`. `201` with the stored request |
 | `GET` | `/api/v1/requests/mine` | signed in | List the caller's own pending requests |
+| `GET` | `/api/v1/requests` | REVIEWER+ | List all pending requests |
 | `GET` | `/api/v1/requests/:requestId` | any | Get a specific request by id |
-| `POST` | `/api/v1/requests/:requestId/approve` | REVIEWER+ | Approve and apply a pending request |
+| `POST` | `/api/v1/requests/:requestId/approve` | REVIEWER+ | Approve a pending request and create the word. `200` on success |
+
+A refused suggestion answers `{ "error": "...", "code": "..." }`:
+
+| Status | `code` | When |
+|---|---|---|
+| `400` | `INVALID_SPELLING` | The spelling is empty or has letters of a foreign script |
+| `409` | `WORD_EXISTS` | The word is already an active entry |
+| `409` | `ALREADY_SUGGESTED` | The same spelling is already pending |
+| `401` | — | Not signed in |
 
 ### Request lifecycle
 
 A request is **ACTIVE** (pending) until it is approved. On approval:
-- The change is written to the word store
+- The word is created
 - The request status is flipped to **DELETED** (used as "merged/closed") and the approver's id is recorded
+
+Requests of the kinds that could be made earlier (word updates, meaning changes) are refused on approval with `400` and stay pending.
 
 There is currently no reject/dismiss endpoint — requests stay pending until explicitly approved or manually removed from MongoDB.
 

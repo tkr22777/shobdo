@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import org.bson.Document;
 import utilities.JsonUtil;
 
@@ -14,6 +15,7 @@ import java.util.Map;
 
 @Data
 @Builder
+@NoArgsConstructor /* needed to read a stored request back from MongoDB */
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper=false)
 public class UserRequest extends MongoEntity implements APIEntity {

@@ -1,61 +1,154 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { submitWordCreation, getMyRequests } from '../api';
+import GoogleSignIn from './GoogleSignIn';
 
+// Requests of the kinds that could be made earlier (meanings, word edits) can still be in the list
 const OP_LABEL = { CREATE: 'নতুন', UPDATE: 'সম্পাদনা', DELETE: 'মুছুন' };
 const TARGET_LABEL = { WORD: 'শব্দ', MEANING: 'অর্থ' };
 
-function NewWordForm() {
+const LATIN_LETTER = /[A-Za-z]/;
+
+// Which of the outcomes below a failed submission is
+function outcomeOfError(err) {
+  if (err?.code === 'WORD_EXISTS') return 'exists';
+  if (err?.code === 'ALREADY_SUGGESTED') return 'waiting';
+  if (err?.code === 'INVALID_SPELLING') return 'invalid';
+  if (err?.status === 401) return 'session';
+  return 'failed';
+}
+
+// What happened to the last submission, said in words, with the next step where there is one
+function Outcome({ outcome, onOpenWord, onShowMine }) {
+  const { kind, word } = outcome;
+  const quoted = <strong className="contribute-notice-word">«{word}»</strong>;
+
+  if (kind === 'success') {
+    return (
+      <div className="contribute-notice contribute-notice--ok" role="status">
+        <p>{quoted} শব্দটির প্রস্তাব জমা হয়েছে। একজন পর্যালোচক যাচাই করার পর এটি অভিধানে যোগ হবে।</p>
+        <button type="button" className="contribute-notice-action" onClick={onShowMine}>
+          আমার জমা দেখুন
+        </button>
+      </div>
+    );
+  }
+  if (kind === 'exists') {
+    return (
+      <div className="contribute-notice" role="status">
+        <p>{quoted} শব্দটি অভিধানে আগে থেকেই আছে।</p>
+        {onOpenWord && (
+          <button type="button" className="contribute-notice-action" onClick={() => onOpenWord(word)}>
+            শব্দটি দেখুন
+          </button>
+        )}
+      </div>
+    );
+  }
+  if (kind === 'waiting') {
+    return (
+      <div className="contribute-notice" role="status">
+        <p>{quoted} শব্দটির প্রস্তাব আগেই জমা পড়েছে, এখন পর্যালোচনার অপেক্ষায় আছে। আবার জমা দিতে হবে না।</p>
+      </div>
+    );
+  }
+  if (kind === 'invalid') {
+    return (
+      <div className="contribute-notice contribute-notice--error" role="alert">
+        <p>শব্দটি শুধু বাংলা অক্ষরে লিখুন।</p>
+      </div>
+    );
+  }
+  if (kind === 'session') {
+    return (
+      <div className="contribute-notice contribute-notice--error" role="alert">
+        <p>আপনার সাইন-ইনের মেয়াদ শেষ হয়ে গেছে, তাই প্রস্তাবটি জমা হয়নি। আবার সাইন ইন করে জমা দিন।</p>
+        <GoogleSignIn />
+      </div>
+    );
+  }
+  return (
+    <div className="contribute-notice contribute-notice--error" role="alert">
+      <p>প্রস্তাবটি জমা দেওয়া যায়নি। ইন্টারনেট সংযোগ দেখে একটু পরে আবার চেষ্টা করুন।</p>
+    </div>
+  );
+}
+
+function NewWordForm({ onOpenWord, onShowMine }) {
+  const { user, markSignedOut } = useAuth();
   const [spelling, setSpelling] = useState('');
-  const [status, setStatus] = useState(null); // null | 'submitting' | 'success' | 'error'
-  const [errorMsg, setErrorMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  // null | { kind: 'success' | 'exists' | 'waiting' | 'invalid' | 'session' | 'failed', word }
+  const [outcome, setOutcome] = useState(null);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!spelling.trim()) return;
-    setStatus('submitting');
-    setErrorMsg('');
+    const word = spelling.trim();
+    if (!word || submitting) return;
+    if (LATIN_LETTER.test(word)) {
+      setOutcome({ kind: 'invalid', word });
+      return;
+    }
+    setSubmitting(true);
+    setOutcome(null);
     try {
-      await submitWordCreation(spelling.trim());
-      setStatus('success');
+      await submitWordCreation(word);
+      setOutcome({ kind: 'success', word });
       setSpelling('');
     } catch (err) {
-      setStatus('error');
-      setErrorMsg(err.message);
+      const kind = outcomeOfError(err);
+      // The page still showed a user, but the server has no session for it any more
+      if (kind === 'session') markSignedOut();
+      setOutcome({ kind, word });
+    } finally {
+      setSubmitting(false);
     }
   }
 
+  function handleChange(e) {
+    setSpelling(e.target.value);
+    setOutcome(null); // the message was about the word before this change
+  }
+
+  // Once signed in again, the word is still in the field and can be submitted
+  const shownOutcome = outcome?.kind === 'session' && user ? null : outcome;
+
   return (
-    <form className="contribute-form" onSubmit={handleSubmit}>
-      <h3 className="contribute-section-title">নতুন শব্দ যোগ করুন</h3>
-      <p className="contribute-hint">
-        শুধু শব্দের বানান জমা দিন। একজন পর্যালোচক অনুমোদন করলে শব্দটি তৈরি হবে।
-        এরপর সেই শব্দের পাতায় গিয়ে অর্থ যোগ করার পরামর্শ দিতে পারবেন।
+    <form className="contribute-form" onSubmit={handleSubmit} noValidate>
+      <h3 className="contribute-section-title">নতুন শব্দের প্রস্তাব দিন</h3>
+      <p className="contribute-hint" id="newWordHint">
+        অভিধানে নেই এমন শব্দের প্রস্তাব দিন। শব্দটি মূল রূপে লিখুন — যেমন «বাঁশ», «বাঁশের» নয়।
+        একজন পর্যালোচক যাচাই করে শব্দটি অভিধানে যোগ করবেন।
       </p>
 
-      <label className="contribute-label">শব্দ <span className="required">*</span></label>
+      <label className="contribute-label" htmlFor="newWordSpelling">শব্দ</label>
       <input
+        id="newWordSpelling"
         className="contribute-input"
         type="text"
+        lang="bn"
         value={spelling}
-        onChange={e => setSpelling(e.target.value)}
-        placeholder="বাংলায় লিখুন…"
-        required
+        onChange={handleChange}
+        placeholder="যেমন: বাঁশ"
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint="send"
+        aria-describedby="newWordHint"
+        aria-invalid={shownOutcome?.kind === 'invalid' ? true : undefined}
         autoFocus
       />
 
-      {status === 'success' && (
-        <p className="contribute-success">জমা হয়েছে! পর্যালোচনার জন্য অপেক্ষা করুন।</p>
-      )}
-      {status === 'error' && (
-        <p className="contribute-error">{errorMsg || 'জমা দিতে সমস্যা হয়েছে।'}</p>
+      {shownOutcome && (
+        <Outcome outcome={shownOutcome} onOpenWord={onOpenWord} onShowMine={onShowMine} />
       )}
 
       <button
         className="contribute-submit"
         type="submit"
-        disabled={status === 'submitting' || !spelling.trim()}
+        disabled={submitting || !spelling.trim()}
       >
-        {status === 'submitting' ? 'জমা হচ্ছে…' : 'জমা দিন'}
+        {submitting ? 'জমা হচ্ছে…' : 'প্রস্তাব জমা দিন'}
       </button>
     </form>
   );
@@ -79,29 +172,35 @@ function MySubmissions() {
       {loading && <p className="contribute-hint">লোড হচ্ছে…</p>}
       {error && <p className="contribute-error">{error}</p>}
       {!loading && !error && requests.length === 0 && (
-        <p className="contribute-hint">এখনও কোনো জমা নেই।</p>
+        <p className="contribute-hint">পর্যালোচনার অপেক্ষায় কোনো প্রস্তাব নেই।</p>
       )}
       {requests.length > 0 && (
-        <ul className="submissions-list">
-          {requests.map(r => (
-            <li key={r.id} className="submission-item">
-              <span className="submission-tag">{TARGET_LABEL[r.targetType] || r.targetType}</span>
-              <span className="submission-op">{OP_LABEL[r.operation] || r.operation}</span>
-              {r.requestBody?.spelling && (
-                <span className="submission-word">{r.requestBody.spelling}</span>
-              )}
-              {r.requestBody?.text && (
-                <span className="submission-text">{r.requestBody.text}</span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="contribute-hint">
+            এগুলো পর্যালোচনার অপেক্ষায় আছে। অনুমোদন পেলে শব্দটি অভিধানে যোগ হয় এবং এই তালিকা থেকে সরে যায়।
+          </p>
+          <ul className="submissions-list">
+            {requests.map(r => (
+              <li key={r.id} className="submission-item">
+                <span className="submission-tag">{TARGET_LABEL[r.targetType] || r.targetType}</span>
+                <span className="submission-op">{OP_LABEL[r.operation] || r.operation}</span>
+                {r.requestBody?.spelling && (
+                  <span className="submission-word">{r.requestBody.spelling}</span>
+                )}
+                {r.requestBody?.text && (
+                  <span className="submission-text">{r.requestBody.text}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );
 }
 
-export default function ContributePanel() {
+// onOpenWord(spelling) opens a word of the dictionary
+export default function ContributePanel({ onOpenWord }) {
   const [tab, setTab] = useState('new'); // 'new' | 'mine'
 
   return (
@@ -121,7 +220,9 @@ export default function ContributePanel() {
           আমার জমা
         </button>
       </div>
-      {tab === 'new' ? <NewWordForm /> : <MySubmissions />}
+      {tab === 'new'
+        ? <NewWordForm onOpenWord={onOpenWord} onShowMine={() => setTab('mine')} />
+        : <MySubmissions />}
     </div>
   );
 }

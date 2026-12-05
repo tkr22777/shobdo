@@ -436,7 +436,7 @@ export default function App() {
         {viewMode === 'admin' ? (
           <AdminPanel />
         ) : viewMode === 'contribute' ? (
-          <ContributePanel />
+          <ContributePanel onOpenWord={handleOpenLikedWord} />
         ) : viewMode === 'review' ? (
           <ReviewPanel />
         ) : (

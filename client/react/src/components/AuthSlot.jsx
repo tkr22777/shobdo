@@ -128,7 +128,7 @@ export default function AuthSlot({ onShowLiked, onShowAccount }) {
               ×
             </button>
             <p id={`${popoverId}-why`} className="sign-in-why">
-              পছন্দের শব্দ জমিয়ে রাখতে ও সংশোধনের প্রস্তাব দিতে সাইন ইন করুন।
+              পছন্দের শব্দ জমিয়ে রাখতে ও নতুন শব্দের প্রস্তাব দিতে সাইন ইন করুন।
             </p>
             <GoogleSignIn />
           </div>
