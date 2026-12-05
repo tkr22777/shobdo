@@ -55,12 +55,22 @@ export async function getLiked() {
   return res.json();
 }
 
+// The three calls below throw on any failed response; the error carries the HTTP status
+// (401: not signed in, or the session is no longer valid).
+function likeRequestFailed(res) {
+  const err = new Error('Like request failed');
+  err.status = res.status;
+  return err;
+}
+
+// Idempotent on the server: liking an already liked word leaves it liked.
 export async function likeWord(wordId) {
   const res = await fetch('/api/v1/likes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ wordId }),
   });
+  if (!res.ok) throw likeRequestFailed(res);
   return res.json();
 }
 
@@ -68,12 +78,12 @@ export async function unlikeWord(wordId) {
   const res = await fetch('/api/v1/likes/' + encodeURIComponent(wordId), {
     method: 'DELETE',
   });
-  return res.ok;
+  if (!res.ok) throw likeRequestFailed(res);
 }
 
 export async function getLikeCount(wordId) {
   const res = await fetch('/api/v1/likes/count/' + encodeURIComponent(wordId));
-  if (!res.ok) return 0;
+  if (!res.ok) throw likeRequestFailed(res);
   const data = await res.json();
   return data.count || 0;
 }

@@ -118,6 +118,17 @@ export default function SettingsPage() {
         </p>
       </div>
 
+      {/* Likes: beta notice, shown to everyone */}
+      <div className="settings-section">
+        <div className="settings-section-title">
+          পছন্দের শব্দ <span className="settings-beta-badge">বিটা</span>
+        </div>
+        <p className="settings-body-text">
+          শব্দ পছন্দ করার সুবিধাটি (♥) এখনও বিটা পর্যায়ে আছে। তাই আপনার পছন্দের
+          শব্দগুলোর হিসাব সবসময় ঠিকঠাক না-ও থাকতে পারে।
+        </p>
+      </div>
+
       {/* Status */}
       <StatusCheck />
 
