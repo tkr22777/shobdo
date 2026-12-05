@@ -233,11 +233,12 @@ export default function App() {
   }, [performSearch]);
 
   const handleShare = useCallback(() => {
+    // The link is to the word only: what was typed in the search box is of no use to the reader
     const url = selectedSpelling && viewMode === 'word'
-      ? buildWordUrl(selectedSpelling, 'bn', null, searchQuery)
+      ? buildWordUrl(selectedSpelling, 'bn')
       : new URL(window.location.origin);
     navigator.clipboard.writeText(readableUrl(url)).catch(() => {});
-  }, [searchQuery, selectedSpelling, viewMode]);
+  }, [selectedSpelling, viewMode]);
 
   // Settings and liked words have no address of their own, like the other pages below
   const showPage = useCallback((mode) => {
