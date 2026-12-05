@@ -26,7 +26,7 @@ export default function Masthead({ onNavigate }) {
           <div className="mast-right">
             <AuthSlot />
             <span>{dateStr}</span><br />
-            বাংলা · বাংলাদেশ
+            বাংলা
           </div>
         </div>
         <div className="mast-rule mast-rule--thin"></div>
