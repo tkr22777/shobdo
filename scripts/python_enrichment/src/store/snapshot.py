@@ -52,6 +52,7 @@ logger = setup_logger("store.snapshot")
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SNAPSHOTS_DIR = REPO_ROOT / "data" / "mongodump" / "snapshots"
+INDEXES_SCRIPT = REPO_ROOT / "data" / "mongodump" / "create-indexes.js"
 
 _TMP_PATH_IN_CONTAINER = "/tmp/shobdo_snapshot.gz"
 
@@ -213,7 +214,8 @@ class SnapshotStore:
         Restore the database from a snapshot by ID.
 
         Drops the existing database inside the container and replaces it
-        with the contents of the archive.
+        with the contents of the archive, then creates the indexes the app
+        relies on (a restore with --drop removes the ones not in the dump).
 
         Raises:
             FileNotFoundError if the snapshot archive does not exist.
@@ -252,6 +254,21 @@ class SnapshotStore:
                 "--gzip",
             ],
             "mongorestore",
+        )
+
+        # Step 3: create the indexes (same script the seed restore uses)
+        self._run(
+            [
+                "docker",
+                "exec",
+                self.container,
+                "mongosh",
+                "--quiet",
+                self.db,
+                "--eval",
+                INDEXES_SCRIPT.read_text(encoding="utf-8"),
+            ],
+            "create indexes",
         )
 
         logger.info(f"Restore complete from snapshot '{snapshot_id}'")

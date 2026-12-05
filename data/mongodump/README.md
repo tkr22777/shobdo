@@ -5,7 +5,8 @@
 ```
 data/mongodump/
 ├── Dictionary.gz        — committed seed: restored automatically on first Docker start
-├── init-mongo.sh        — Docker entrypoint script (mounted by docker-compose)
+├── init-mongo.sh        — Docker entrypoint script (mounted by docker-compose): restore + indexes
+├── create-indexes.js    — indexes the app relies on; every load path runs it
 ├── README.md            — this file
 └── snapshots/           — point-in-time snapshots (not committed to git)
     ├── <timestamp>_<label>/
@@ -34,7 +35,8 @@ steps.
 
 **This means:** if you `docker-compose down` and back up, the restore does NOT re-run
 because `/data/db` already has data. To force a fresh seed, remove the Docker volume
-first (`docker volume rm <volume>` or `docker-compose down -v`).
+first (`docker volume rm <volume>` or `docker-compose down -v`), or run `make restore-seed` to reload the seed
+into the running container (it replaces the local data and creates the indexes).
 
 ---
 
@@ -105,6 +107,9 @@ mongorestore \
   --archive=data/mongodump/Dictionary.gz \
   --gzip \
   --drop
+
+# --drop removes indexes that are not in the dump, so create them again
+mongosh "$ATLAS_URI/Dictionary" --quiet data/mongodump/create-indexes.js
 ```
 
 > **Warning:** `--drop` removes the existing Atlas collection before restoring.
