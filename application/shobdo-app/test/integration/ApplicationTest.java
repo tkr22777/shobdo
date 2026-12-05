@@ -55,6 +55,27 @@ public class ApplicationTest extends WithServer {
         );
     }
 
+    private static String jwtPart(String json) {
+        return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(json.getBytes());
+    }
+
+    @Test
+    public void googleSignIn_tokenForAnotherClient_isRefusedWithTheReason() {
+        // the audience is checked before the signature, so this needs no network
+        String token = jwtPart("{\"alg\":\"RS256\",\"kid\":\"x\"}") + "."
+            + jwtPart("{\"iss\":\"https://accounts.google.com\",\"aud\":\"someone-else\",\"sub\":\"1\",\"exp\":9999999999}") + ".c2ln";
+        Helpers.running(Helpers.fakeApplication(), () -> {
+                Result result = Helpers.route(Helpers.fakeRequest(Helpers.POST, "/api/v1/auth/google")
+                    .bodyJson(play.libs.Json.newObject().put("idToken", token)));
+                Assert.assertEquals(Helpers.UNAUTHORIZED, result.status());
+                com.fasterxml.jackson.databind.JsonNode body = play.libs.Json.parse(Helpers.contentAsString(result));
+                Assert.assertEquals("Invalid ID token", body.get("error").asText());
+                Assert.assertEquals("audience", body.get("reason").asText());
+                Assert.assertNull(result.session().get("userId"));
+            }
+        );
+    }
+
     @Test
     public void testConfig() {
         Assert.assertEquals("27017",

@@ -6,11 +6,14 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
 import com.typesafe.config.ConfigFactory;
+import analytics.AnalyticsEvent;
+import analytics.AnalyticsStore;
 import common.stores.MongoStoreFactory;
 import play.libs.Json;
 import play.mvc.BodyParser;
 import play.mvc.Controller;
 import play.mvc.Result;
+import user.IdTokenDiagnosis;
 import user.UserLogic;
 import user.objects.User;
 import user.stores.UserStoreMongoImpl;
@@ -26,9 +29,24 @@ public class AuthController extends Controller {
     private static final ShobdoLogger log = new ShobdoLogger(AuthController.class);
     private static final String CLIENT_ID = ConfigFactory.load().getString("shobdo.google.clientId");
     private static UserLogic userLogic;
+    private static AnalyticsStore analyticsStore;
 
     public AuthController() {
         userLogic = new UserLogic(new UserStoreMongoImpl(MongoStoreFactory.getUsersCollection()));
+        analyticsStore = new AnalyticsStore(MongoStoreFactory.getAnalyticsCollection());
+    }
+
+    /** Records how a sign-in ended. For a failure, `reason` says why; the token is never stored. */
+    private void recordSignIn(final String event, final int status, final String reason) {
+        analyticsStore.record(AnalyticsEvent.builder()
+            .event(event).ts(new java.util.Date()).word(reason).status(status).build());
+    }
+
+    private static Map<String, String> failure(final String error, final String reason) {
+        final Map<String, String> body = new HashMap<>();
+        body.put("error", error);
+        body.put("reason", reason);
+        return body;
     }
 
     @BodyParser.Of(BodyParser.Json.class)
@@ -45,7 +63,11 @@ public class AuthController extends Controller {
                 .build();
             final GoogleIdToken idToken = verifier.verify(idTokenString);
             if (idToken == null) {
-                return unauthorized(Json.toJson(Collections.singletonMap("error", "Invalid ID token")));
+                final String reason = IdTokenDiagnosis.whyRejected(
+                    idTokenString, CLIENT_ID, System.currentTimeMillis() / 1000);
+                log.error("@AC003 Google ID token rejected, reason: " + reason);
+                recordSignIn(AnalyticsEvent.SIGN_IN_FAILED, 401, reason);
+                return unauthorized(Json.toJson(failure("Invalid ID token", reason)));
             }
             final GoogleIdToken.Payload payload = idToken.getPayload();
             final String googleId = payload.getSubject();
@@ -61,10 +83,13 @@ public class AuthController extends Controller {
             responseMap.put("name", user.getName());
             responseMap.put("email", user.getEmail());
             responseMap.put("role", user.getRole().name());
+            recordSignIn(AnalyticsEvent.SIGN_IN, 200, null);
             return ok(Json.toJson(responseMap));
         } catch (Exception ex) {
             log.error("@AC001 googleSignIn error", ex);
-            return internalServerError(Json.toJson(Collections.singletonMap("error", "Authentication failed")));
+            final String reason = ex.getClass().getSimpleName(); // the kind of failure, no details
+            recordSignIn(AnalyticsEvent.SIGN_IN_FAILED, 500, reason);
+            return internalServerError(Json.toJson(failure("Authentication failed", reason)));
         }
     }
 
