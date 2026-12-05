@@ -8,12 +8,17 @@ import common.stores.MongoStoreFactory;
 import play.inject.ApplicationLifecycle;
 import scala.concurrent.ExecutionContext;
 import scala.concurrent.duration.Duration;
+import utilities.Constants;
 import utilities.ShobdoLogger;
 import word.WordLogic;
 import word.caches.WordCache;
 import word.stores.WordStoreMongoImpl;
+import wordtest.TestLogic;
+import wordtest.stores.TestStoreMongoImpl;
 
 import javax.inject.Singleton;
+import java.time.Clock;
+import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -77,6 +82,7 @@ public class SchedulerModule extends AbstractModule {
             startupThread = startupThread(() -> {
                 wordLogic.fillRandomWordPool();
                 wordLogic.warmSearchCache();
+                topUpTestBank();
             });
             startupThread.start();
 
@@ -87,6 +93,20 @@ public class SchedulerModule extends AbstractModule {
                 () -> wordLogic.fillRandomWordPool(),
                 executionContext
             );
+        }
+
+        /** Word test: makes sure stored tests exist, so the game works without an admin step. */
+        private static void topUpTestBank() {
+            try {
+                new TestLogic(
+                    new TestStoreMongoImpl(MongoStoreFactory.getWordTestsCollection()),
+                    new WordStoreMongoImpl(MongoStoreFactory.getWordCollection()),
+                    Clock.systemUTC(),
+                    new Random()
+                ).ensureBank(Constants.TEST_BANK_TARGET);
+            } catch (Exception e) {
+                log.error("@SM001 Failed to top up the test bank: " + e.getMessage());
+            }
         }
 
         private static Thread startupThread(final Runnable tasks) {

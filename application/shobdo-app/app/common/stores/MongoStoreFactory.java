@@ -40,6 +40,12 @@ public class MongoStoreFactory {
     private static final String COLLECTION_LIKES = ConfigFactory.load().getString("shobdo.mongodb.database.collection.likes");
     private static final String COLLECTION_ANALYTICS        = ConfigFactory.load().getString("shobdo.mongodb.database.collection.analytics");
 
+    /* Word test (timed game): the test bank and the attempts */
+    private static final String COLLECTION_WORD_TESTS = ConfigFactory.load().getString("shobdo.mongodb.database.collection.wordtests");
+    private static final String COLLECTION_WORD_TEST_ATTEMPTS = ConfigFactory.load().getString("shobdo.mongodb.database.collection.wordtestattempts");
+    private static MongoCollection<Document> wordTestsCollection;
+    private static MongoCollection<Document> wordTestAttemptsCollection;
+
     private static MongoCollection<Document> wordCollection;
     private static MongoCollection<Document> userRequestsCollection;
     private static MongoCollection<Document> usersCollection;
@@ -128,5 +134,19 @@ public class MongoStoreFactory {
             analyticsCollection = getDatabase().getCollection(COLLECTION_ANALYTICS);
         }
         return analyticsCollection;
+    }
+
+    public static synchronized MongoCollection<Document> getWordTestsCollection() {
+        if (wordTestsCollection == null) {
+            wordTestsCollection = getDatabase().getCollection(COLLECTION_WORD_TESTS);
+        }
+        return wordTestsCollection;
+    }
+
+    public static synchronized MongoCollection<Document> getWordTestAttemptsCollection() {
+        if (wordTestAttemptsCollection == null) {
+            wordTestAttemptsCollection = getDatabase().getCollection(COLLECTION_WORD_TEST_ATTEMPTS);
+        }
+        return wordTestAttemptsCollection;
     }
 }
