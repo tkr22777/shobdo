@@ -137,7 +137,7 @@ export default function LikedWordsPage({ onOpenWord }) {
     <div className="liked-page">
       <div className="settings-header">
         <div className="article-kicker">
-          আমার সংগ্রহ <span className="settings-beta-badge">বিটা</span>
+          আমার সংগ্রহ <span className="settings-beta-badge">Beta</span>
         </div>
         <h1 className="article-headline">পছন্দের শব্দ</h1>
         {/* Always one line high, so the list below does not move when the count arrives */}
