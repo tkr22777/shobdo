@@ -14,9 +14,9 @@ function RequestCard({ request, onApproved }) {
     try {
       await approveRequest(request.id);
       onApproved(request.id);
-    } catch (err) {
+    } catch {
       setStatus('error');
-      setErrorMsg(err.message);
+      setErrorMsg('অনুমোদন করা যায়নি। পাতাটি নতুন করে খুলে আবার চেষ্টা করুন।');
     }
   }
 

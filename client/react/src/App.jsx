@@ -60,6 +60,7 @@ export default function App() {
   const [transliterated, setTransliterated] = useState('');
   const [candidates, setCandidates] = useState([]);
   const [searchResults, setSearchResults] = useState(null); // null = not yet searched
+  const [searchFailed, setSearchFailed] = useState(false); // the last search got no answer from the server
   const [selectedSpelling, setSelectedSpelling] = useState(null);
   const [wordDetail, setWordDetail] = useState(null);
   const [viewMode, setViewMode] = useState('empty'); // 'empty' | 'word' | 'settings' | 'liked' | 'admin' | 'contribute' | 'review'
@@ -91,8 +92,10 @@ export default function App() {
     try {
       const results = await searchWords(bengaliString);
       setSearchResults(results || []);
+      setSearchFailed(false);
     } catch {
       setSearchResults([]);
+      setSearchFailed(true);
     }
   }, []);
 
@@ -117,8 +120,10 @@ export default function App() {
       try {
         const results = await searchWords(searchString);
         setSearchResults(results || []);
+        setSearchFailed(false);
       } catch {
         setSearchResults([]);
+        setSearchFailed(true);
       }
     }
   }, []);
@@ -426,6 +431,7 @@ export default function App() {
           <nav aria-label="শব্দের তালিকা">
             <WordList
               results={searchResults}
+              failed={searchFailed}
               query={searchQuery}
               selectedSpelling={selectedSpelling}
               onSelect={handleWordSelect}
