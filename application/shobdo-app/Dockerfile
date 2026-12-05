@@ -85,5 +85,5 @@ ENV SHOBDO_GIT_COMMIT=$GIT_COMMIT \
     SHOBDO_GIT_COMMIT_DATE=$GIT_COMMIT_DATE \
     SHOBDO_GIT_BRANCH=$GIT_BRANCH
 
-# Run with the correct configuration for Play framework
-CMD /shobdo-app/bin/shobdo-app-0.11-SNAPSHOT/bin/shobdo-app -Dplay.crypto.secret=testtahsin
+# The session secret comes from the SHOBDO_SESSION_SECRET environment variable (required).
+CMD /shobdo-app/bin/shobdo-app-0.11-SNAPSHOT/bin/shobdo-app

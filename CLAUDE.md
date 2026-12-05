@@ -9,7 +9,7 @@ Shobdo is a Bangla dictionary web app (~42k words). Three parts: a Play Java RES
 Run from the repo root unless noted.
 
 ```bash
-cp deploy/local.env.template deploy/local.env   # once; set SHOBDO_GOOGLE_CLIENT_ID
+cp deploy/local.env.template deploy/local.env   # once; set SHOBDO_GOOGLE_CLIENT_ID and SHOBDO_SESSION_SECRET
 make install-hooks                              # pre-commit hook: runs `sbt test` when backend files are staged
 (cd application/shobdo-app && make build-docker-image-from-source)  # rebuild backend image after backend changes
 make start-docker-compose      # generates client/react/.env.local, sitemap, vite build, then mongo + backend + nginx at http://localhost:32779
@@ -36,7 +36,7 @@ Python scripts (`scripts/python_enrichment`): `poetry install`, then `poetry run
 **Backend layering** (`application/shobdo-app/app/`): feature packages (`word`, `user`, `like`, `request`, `analytics`) each follow `controllers/*Controller` → `*Logic` → `stores/*Store` interface → `*StoreMongoImpl`, with domain objects under `objects/`. Routes are all in `conf/routes`. Order matters there: e.g. `/words/random` and `/requests/mine` must precede the `/:id` routes.
 
 **Notable behaviors:**
-- Auth: Google ID token is verified by the backend, then identity and role are stored in Play's signed-cookie session (`userId`, `userRole`, etc.). There is no server-side session store, so logout can't revoke sessions. Role checks read `userRole` from the session (`ControllerUtils`). Roles: USER < REVIEWER < ADMIN < OWNER.
+- Auth: Google ID token is verified by the backend, then identity and role are stored in Play's signed-cookie session (`userId`, `userRole`, etc.). There is no server-side session store, so logout can't revoke sessions. Role checks read `userRole` from the session (`ControllerUtils`). Roles: USER < REVIEWER < ADMIN < OWNER. The cookie is signed with `SHOBDO_SESSION_SECRET` (env only, never in the repo); in production mode Play refuses to start without it.
 - Contribution flow: user suggestions are stored as `UserRequest` documents with the request body verbatim, and approval replays them against `WordLogic`. On approval the status is set to `DELETED` (it means "merged/closed"). There is no reject endpoint.
 - Words are looked up by spelling via `POST` bodies because Bengali characters break route paths (`/words/postget`, `/words/search`).
 - `WordLogic` uses Guava `Striped` locks for per-word writes and `RandomWordPool` for random picks. `WordCache` is an in-memory cache (per instance, lost on restart); the Redis variant `WordCacheRedis` is disabled (the Makefile and compose redis blocks are commented out).
