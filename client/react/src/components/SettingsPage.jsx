@@ -7,30 +7,31 @@ import GoogleSignIn from './GoogleSignIn';
 
 const REPO_URL = 'https://github.com/tkr22777/shobdo';
 
-// Labels for the fields of /api/v1/health; a field without a label shows its own name.
-const HEALTH_LABELS = {
-  status: 'অবস্থা',
-  commit: 'সংস্করণ',
-  commitDate: 'কমিটের তারিখ',
-  branch: 'শাখা',
-  startedAt: 'চালু হয়েছে',
-};
+// The fields of /api/v1/health shown on the page, in this order; the rest are left out.
+const HEALTH_ROWS = [
+  ['status', 'অবস্থা'],
+  ['commit', 'সংস্করণ'],
+  ['startedAt', 'সর্বশেষ আপডেট'], // the running build started then, i.e. the last deploy
+];
 
-// "৫ ডিসেম্বর, ২০২৬ এ ১০:২৩ AM (১২ মিনিট আগে)", in the viewer's own time zone
+function dayPeriod(hour) {
+  if (hour < 4) return 'রাত';
+  if (hour < 12) return 'সকাল';
+  if (hour < 16) return 'দুপুর';
+  if (hour < 18) return 'বিকেল';
+  if (hour < 20) return 'সন্ধ্যা';
+  return 'রাত';
+}
+
+// "৫ ডিসেম্বর ২০২৬, দুপুর ২:১৩", in the viewer's own time zone
 function formatDate(value) {
   const date = new Date(value);
   if (isNaN(date)) return String(value);
-  const absolute = date.toLocaleString('bn-BD', { dateStyle: 'long', timeStyle: 'short' });
-  return `${absolute} (${timeAgo(date)})`;
-}
-
-function timeAgo(date) {
-  const relative = new Intl.RelativeTimeFormat('bn', { numeric: 'auto' });
-  const minutes = Math.round((date - Date.now()) / 60000); // negative: in the past
-  if (Math.abs(minutes) < 60) return relative.format(minutes, 'minute');
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return relative.format(hours, 'hour');
-  return relative.format(Math.round(hours / 24), 'day');
+  const day = new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })
+    .format(date).replace(',', '');
+  const hour = date.getHours();
+  const clock = `${hour % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')}`;
+  return `${day}, ${dayPeriod(hour)} ${toBengaliDigits(clock)}`;
 }
 
 function HealthValue({ name, value }) {
@@ -41,7 +42,7 @@ function HealthValue({ name, value }) {
       </a>
     );
   }
-  if (name === 'commitDate' || name === 'startedAt') return formatDate(value);
+  if (name === 'startedAt') return formatDate(value);
   return String(value);
 }
 
@@ -84,13 +85,9 @@ function StatusCheck() {
         <div className="hc-details-table">
           <table className="hc-table">
             <tbody>
-              {Object.entries(details).map(([k, v]) => (
-                <tr key={k}><th>{HEALTH_LABELS[k] || k}</th><td><HealthValue name={k} value={v} /></td></tr>
+              {HEALTH_ROWS.filter(([k]) => details[k] != null).map(([k, label]) => (
+                <tr key={k}><th>{label}</th><td><HealthValue name={k} value={details[k]} /></td></tr>
               ))}
-              <tr>
-                <th>সোর্স কোড</th>
-                <td><a href={REPO_URL} target="_blank" rel="noopener noreferrer">{REPO_URL.replace('https://', '')}</a></td>
-              </tr>
             </tbody>
           </table>
         </div>
