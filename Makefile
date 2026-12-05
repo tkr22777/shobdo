@@ -44,5 +44,10 @@ start-docker-compose-combined: build-combined-image
 stop-docker-compose-combined:
 	docker-compose -f deploy/docker-compose-combined.yml down
 
+# Reloads the committed seed into the running compose mongo and creates the indexes.
+# Replaces the local Dictionary data.
+restore-seed:
+	docker-compose -f deploy/docker-compose.yml exec -T mongo bash /docker-entrypoint-initdb.d/init-mongo.sh
+
 stop-docker-compose:
 	docker-compose -f deploy/docker-compose.yml down

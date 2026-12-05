@@ -14,6 +14,7 @@ make install-hooks                              # pre-commit hook: runs `sbt tes
 (cd application/shobdo-app && make build-docker-image-from-source)  # rebuild backend image after backend changes
 make start-docker-compose      # generates client/react/.env.local, sitemap, vite build, then mongo + backend + nginx at http://localhost:32779
 make stop-docker-compose
+make restore-seed               # reload the seed into the running compose mongo (replaces local data) and create the indexes
 make start-docker-compose-combined   # single-image variant (deploy/Dockerfile, supervisord + nginx_combined.conf)
 ```
 
