@@ -165,6 +165,9 @@ part of speech, score, streak, review of missed words). Word source: all words o
 localStorage; per-user scores later. Needs a batch endpoint for N random words with distractors. Caveat: ~41k words are AI-added and not
 human-reviewed, so decide whether the game prefers curated words.
 
+Backend for the timed game is done: 40 questions in 2 minutes, stored tests (`/api/v1/tests`, ADMIN) and attempts (`/api/v1/test-attempts`,
+anyone; history for signed-in users). Still open: the game screens, flashcards, a curated word list, a rate limit on starting attempts (#90).
+
 ---
 
 ## Content & Moderation

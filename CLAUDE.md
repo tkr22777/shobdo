@@ -44,6 +44,8 @@ Python scripts (`scripts/python_enrichment`): `poetry install`, then `poetry run
 - `SchedulerModule` runs periodic Akka tasks. Analytics events are written fire-and-forget to a MongoDB `Analytics` collection (90-day TTL index).
 - `GET /api/v1/health` also reports the running build (`utilities/BuildInfo`): commit, commit date and branch from the `SHOBDO_GIT_*` variables the Makefile passes to `docker build` (on Render: `RENDER_GIT_COMMIT`/`RENDER_GIT_BRANCH`), plus the start time. The settings page shows every field.
 - `WordController.wordOgPage` serves OG preview HTML to link-preview bots for `/bn/word/:spelling`.
+- Word test (timed game, backend only): package `wordtest` is the bank of stored tests with their answers (ADMIN; topped up to 50 at startup; question rules in the pure `TestBuilder`), package `testattempt` is a player taking one.
+- Attempts: the server's clock decides time (120 s + 2 s grace), an answer is final, and the right option is sent only for an answered question.
 
 **Frontend:** `client/react/src` is the primary UI (state in `context/AuthContext` and `LikeContext`, API calls via `api.js`, Bengali phonetic input via `lib/ridmik.js`). nginx (`client/nginx*.conf`) proxies `/api` to the backend and serves `client/react/dist`. The Google client ID reaches the frontend only through `deploy/local.env` → `make generate-react-env` → `client/react/.env.local`.
 
