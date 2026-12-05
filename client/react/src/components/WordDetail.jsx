@@ -3,6 +3,7 @@ import { useLikes } from '../context/LikeContext';
 import { useAuth } from '../context/AuthContext';
 import { submitMeaningCreation, submitMeaningUpdate } from '../api';
 import LikeButton from './LikeButton';
+import LikedWordsPage from './LikedWordsPage';
 import SettingsPage from './SettingsPage';
 
 function getBengaliDigit(n) {
@@ -118,7 +119,7 @@ function MeaningEditForm({ wordId, meaning, onDone }) {
   );
 }
 
-export default function WordDetail({ data, viewMode, onTagClick }) {
+export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onShowLiked }) {
   const { fetchLikeCount } = useLikes();
   const { user } = useAuth();
   const [shareCopied, setShareCopied] = useState(false);
@@ -135,6 +136,13 @@ export default function WordDetail({ data, viewMode, onTagClick }) {
     }
   }, [data?.id]);
 
+  // A page that opens (settings, liked words) starts at its top
+  useEffect(() => {
+    if (articleRef.current) {
+      articleRef.current.scrollTop = 0;
+    }
+  }, [viewMode]);
+
   const handleShare = () => {
     if (!data?.spelling) return;
     const url = new URL(window.location.origin);
@@ -146,7 +154,9 @@ export default function WordDetail({ data, viewMode, onTagClick }) {
 
   let content;
   if (viewMode === 'settings') {
-    content = <SettingsPage />;
+    content = <SettingsPage onShowLiked={onShowLiked} />;
+  } else if (viewMode === 'liked') {
+    content = <LikedWordsPage onOpenWord={onOpenWord} />;
   } else if (!data) {
     content = <EmptyState />;
   } else {

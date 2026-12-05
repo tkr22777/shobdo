@@ -131,6 +131,8 @@ GET     /api/v1/auth/me                        controllers.AuthController.me()
 # Like APIs:
 ##############
 POST    /api/v1/likes                          controllers.LikeController.likeWord()
+# Liked words with spelling and one meaning (kept above the /:wordId routes so none of them can take it):
+GET     /api/v1/likes/words                    controllers.LikeController.listLikedWords()
 GET     /api/v1/likes/count/:wordId            controllers.LikeController.getLikeCount(wordId: String)
 DELETE  /api/v1/likes/:wordId                  controllers.LikeController.unlikeWord(wordId: String)
 GET     /api/v1/likes                          controllers.LikeController.getLikedWords()

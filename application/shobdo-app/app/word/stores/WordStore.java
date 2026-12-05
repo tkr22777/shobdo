@@ -3,6 +3,7 @@ package word.stores;
 import word.objects.Word;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 public interface WordStore {
@@ -14,6 +15,8 @@ public interface WordStore {
      Word create(Word word);
      Word getById(String wordId);
      Word getBySpelling(String spelling);
+     /* returns the ACTIVE words with these ids in one query, in no promised order; ids without such a word are left out */
+     List<Word> getByIds(Collection<String> wordIds);
      Word getRandomWord();
      Word getWordAtIndex(int index);
      Word update(Word word);

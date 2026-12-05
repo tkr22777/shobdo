@@ -14,6 +14,9 @@ public final class Constants {
     public static final int SEARCH_WARM_MIN_GROUP_SIZE = 200;
     public static final long SEARCH_WARM_PAUSE_MS = 50;
 
+    /** Words one user can have liked at the same time. */
+    public static final int MAX_LIKES_PER_USER = 200;
+
     public static final String PREFIX_WORD_ID = "WD";
     public static final String PREFIX_MEANING_ID = "MNG";
     public static final String PREFIX_REQUEST_ID = "REQ";
