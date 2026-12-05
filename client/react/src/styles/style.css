@@ -1072,6 +1072,79 @@ ul { list-style: none; }
 }
 
 .sign-in-btn:hover { background: var(--subtle); }
+.sign-in-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Signed-out trigger and the popover that holds Google's own button */
+.sign-in-wrap { position: relative; display: flex; }
+
+.sign-in-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sign-in-trigger svg { flex-shrink: 0; }
+.sign-in-trigger[aria-expanded="true"] { background: var(--subtle); }
+
+.sign-in-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 200;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  padding: 14px 16px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(28, 21, 16, 0.12);
+  color: var(--text);
+  text-align: left;
+  line-height: 1.5;
+}
+
+.sign-in-popover:focus { outline: none; }
+
+.sign-in-why {
+  font-family: 'Noto Serif Bengali', serif;
+  font-size: 0.85rem;
+  color: var(--text-soft);
+  margin: 0 22px 12px 0; /* right gap leaves room for the close button */
+}
+
+.sign-in-google {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.sign-in-google:empty { display: none; }
+
+.sign-in-note {
+  font-family: 'Noto Serif Bengali', serif;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.sign-in-note--error { color: var(--danger, #e05); }
+
+.sign-in-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.sign-in-close:hover { background: var(--subtle); color: var(--text); }
+.sign-in-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .role-badge {
   font-size: .65rem;
