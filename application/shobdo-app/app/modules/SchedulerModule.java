@@ -38,6 +38,7 @@ public class SchedulerModule extends AbstractModule {
 
         private final ActorSystem actorSystem;
         private final ExecutionContext executionContext;
+        private volatile Thread startupThread;
 
         @Inject
         public TaskScheduler(ActorSystem actorSystem,
@@ -50,6 +51,10 @@ public class SchedulerModule extends AbstractModule {
             // Register stop hook first so it always fires
             lifecycle.addStopHook(() -> {
                 log.debug("Shutting down scheduled tasks");
+                final Thread startup = startupThread;
+                if (startup != null) {
+                    startup.interrupt();
+                }
                 return CompletableFuture.completedFuture(null);
             });
 
@@ -66,8 +71,14 @@ public class SchedulerModule extends AbstractModule {
                 WordCache.getCache()
             );
 
-            // Async startup fill — non-blocking, pool stays empty until done
-            CompletableFuture.runAsync(() -> wordLogic.fillRandomWordPool());
+            // Startup work, off the request threads: one low-priority thread does the tasks one after
+            // the other, so they never run in parallel. Until it is done the pool is empty and
+            // searches are answered from the database.
+            startupThread = startupThread(() -> {
+                wordLogic.fillRandomWordPool();
+                wordLogic.warmSearchCache();
+            });
+            startupThread.start();
 
             // Periodic refresh every 2 hours
             actorSystem.scheduler().schedule(
@@ -76,6 +87,13 @@ public class SchedulerModule extends AbstractModule {
                 () -> wordLogic.fillRandomWordPool(),
                 executionContext
             );
+        }
+
+        private static Thread startupThread(final Runnable tasks) {
+            final Thread thread = new Thread(tasks, "shobdo-startup");
+            thread.setDaemon(true);
+            thread.setPriority(Thread.MIN_PRIORITY);
+            return thread;
         }
     }
 } 

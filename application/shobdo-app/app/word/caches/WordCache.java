@@ -96,6 +96,13 @@ public class WordCache {
         log.info("@WC011 Storing search results on cache. Count: " + words.size() + ".");
     }
 
+    public void invalidateSearchString(final String searchString) {
+        if (searchString == null) {
+            return;
+        }
+        searchResults.remove(getKeyForSearchString(searchString));
+    }
+
     private String getKeyForSpelling(String spelling) {
         return String.format("SP_%s", spelling);
     }

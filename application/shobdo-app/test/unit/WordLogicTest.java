@@ -196,6 +196,47 @@ public class WordLogicTest {
         verify(mockWordStore).searchWords(eq(NUKTA), anyInt());
     }
 
+    // ─── a changed word must not keep showing stale search answers ────────────────
+    @Test
+    public void searchWords_returnsTheStoreMatchesRankedBestFirst() {
+        when(mockWordStore.searchWords(eq("কর"), anyInt())).thenReturn(Arrays.asList(
+            Word.builder().spelling("কর গোনা").build(),
+            Word.builder().spelling("করা").build()));
+
+        final List<Word> result = wordLogic.searchWords("কর");
+
+        assertEquals("করা", result.get(0).getSpelling());
+        assertEquals("কর গোনা", result.get(1).getSpelling());
+    }
+
+    @Test
+    public void createWord_dropsTheCachedSearchAnswersTheNewWordBelongsIn() {
+        wordLogic.createWord(Word.builder().spelling("কর").build());
+
+        verify(mockWordCache).invalidateSearchString("ক");
+        verify(mockWordCache).invalidateSearchString("কর");
+    }
+
+    @Test
+    public void updateWord_dropsTheCachedSearchAnswersOfTheOldAndTheNewSpelling() {
+        when(mockWordStore.getById(WORD_ID)).thenReturn(Word.builder().id(WORD_ID).spelling("কর").build());
+
+        wordLogic.updateWord(Word.builder().id(WORD_ID).spelling("বই").build());
+
+        verify(mockWordCache).invalidateSearchString("কর");
+        verify(mockWordCache).invalidateSearchString("বই");
+    }
+
+    @Test
+    public void deleteWord_dropsTheCachedSearchAnswersTheWordWasIn() {
+        when(mockWordStore.getById(WORD_ID)).thenReturn(Word.builder().id(WORD_ID).spelling("কর").build());
+
+        wordLogic.deleteWord(WORD_ID);
+
+        verify(mockWordCache).invalidateSearchString("ক");
+        verify(mockWordCache).invalidateSearchString("কর");
+    }
+
     // ─── word of the day indexes among ACTIVE words only ──────────────────────────
     @Test
     public void getWordOfDay_usesTheActiveCount_notTheCountOfAllDocuments() {

@@ -6,8 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public interface WordStore {
-     /* returns words (id + spelling only) matching the query prefix */
-     List<Word> searchWords(String spellingQuery, int limit);
+     /* returns ACTIVE words (id + spelling only) whose spelling starts with the prefix, taken literally,
+        at most `limit` of them, in no promised order */
+     List<Word> searchWords(String spellingPrefix, int limit);
 
      /* CRUDL */
      Word create(Word word);

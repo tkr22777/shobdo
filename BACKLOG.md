@@ -7,7 +7,7 @@ GitHub issues are the source of truth — this file is a human-readable summary.
 
 ## Next up (priority order, 2026-12-04)
 
-1. **Search quick wins** (#148, ~0.5 day): rank results (exact, shorter, phrases last), search all Ridmik candidates, escape input.
+1. **Search quick wins** (#148): ranking, input escaping and a warmed cache are done in the backend; still open: search all Ridmik candidates (frontend).
 2. **Phonetic folding** (#148, 2–3 days): `rishi`/`hrishi` and near-miss spellings find the word; needs a search key per word.
 3. **My words page** (#150, ~1 day): liked words for logged-in users; first confirm login works on production (#85).
 4. **Study mode** (#151, 2–3 days): flashcards first, timed game later.

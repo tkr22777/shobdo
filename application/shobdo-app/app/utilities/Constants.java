@@ -4,7 +4,15 @@ public final class Constants {
 
     private Constants() {}
 
+    /** Words a search returns. */
     public static final int SEARCH_SPELLING_LIMIT = 40;
+    /** Matching words read from the database before ranking; above the largest one-letter group. */
+    public static final int SEARCH_CANDIDATE_LIMIT = 50000;
+    /** Search cache warm-up: prefixes of this length below a letter are cached too ... */
+    public static final int SEARCH_WARM_PREFIX_LENGTH = 2;
+    /** ... when they match at least this many words. */
+    public static final int SEARCH_WARM_MIN_GROUP_SIZE = 200;
+    public static final long SEARCH_WARM_PAUSE_MS = 50;
 
     public static final String PREFIX_WORD_ID = "WD";
     public static final String PREFIX_MEANING_ID = "MNG";
