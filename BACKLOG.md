@@ -67,6 +67,15 @@ the backend NFC lookup is PR #142 (not merged yet). **Git history was rewritten*
 a fresh clone is ~20 MB of git objects + 32 MB LFS (was 164 MB). Backup bundle of the old history: ~/shobdo-backup-pre-rewrite/ (delete once you are
 sure). GitHub's repo-size figure may stay high until GitHub runs gc, because its hidden refs/pull/* still hold the old history.
 
+**Seed updated again (2026-12-05):** 150,524 active words. Added 2,498 words that the dictionary's own text used but had no entry for
+(28,054 candidates found by a throwaway script; the 3,718 strongest were re-judged by the verifier, 2,510 accepted, entries written in
+batches of 50). Merged 49 pairs of entries that differed only by an invisible character or a double space. `create-indexes.js` now makes
+ACTIVE spellings unique and indexes the word `id`. Still open from that list: tiers B and C (~24,000 candidates, noisier).
+
+### [ ] Inflected forms stored as separate entries — #164
+Parked for separate work. About 12,000 entries are another entry plus a case or plural ending (`বাঁশের` next to `বাঁশ`); the rough
+count includes false hits. Nothing deleted. Needs a checked list approved before any removal.
+
 ### [x] Add corrected spellings/roots suggested for rejected words — 143
 Done 2026-11-30. 3,119 rejected words came with a suggested spelling/root; 621 of the suggestions were not in the dictionary. A second
 Gemini prompt (with hidden controls) judged 538 real (high/medium); entries were generated with the few-shot prompt and 531 words were added

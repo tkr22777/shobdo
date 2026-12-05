@@ -121,8 +121,9 @@ mongosh "$ATLAS_URI/Dictionary" --quiet data/mongodump/create-indexes.js
 
 | Snapshot | Words | Date | Notes |
 |----------|-------|------|-------|
-| `Dictionary.gz` (seed, **Git LFS**) | 148,075 active (+2,136 soft-deleted) | 2026-11-30 | Unicode duplicates merged (#140) + 41,772 words found by Gemini (#87) + 531 corrected spellings (#143) + non-Bengali repairs |
-| `snapshots/2026-11-30_19-02-03_nfc-text-and-corrected-spellings` | 148,075 active | 2026-11-30 | Source of current seed (not committed) |
+| `Dictionary.gz` (seed, **Git LFS**) | 150,524 active (+2,185 soft-deleted) | 2026-12-05 | 2026-11-30 seed + 2,498 words found in the dictionary's own text + 49 same-word pairs merged; unique indexes |
+| `snapshots/2026-12-05_10-55-41_deduped-unique-indexes` | 150,524 active | 2026-12-05 | Source of current seed (not committed) |
+| `snapshots/2026-11-30_19-02-03_nfc-text-and-corrected-spellings` | 148,075 active | 2026-11-30 | Previous seed (not committed) |
 | `snapshots/2026-03-20_15-55-04_post-foreign-script-cleanup` | 107,908 | 2026-03-20 | Previous seed (not committed) |
 | `snapshots/atlas_post_upload.gz` | 107,943 | 2026-03-05 | Pre-cleanup reference |
 
@@ -131,6 +132,15 @@ mongosh "$ATLAS_URI/Dictionary" --quiet data/mongodump/create-indexes.js
 `Dictionary.gz` is stored with **Git LFS** (see `.gitattributes`), so each seed update adds a small pointer to git history instead of
 ~30 MB. Install it before cloning (`brew install git-lfs && git lfs install`); without it the file is a tiny text pointer and
 `mongorestore` fails. After cloning without LFS run `git lfs pull`.
+
+### What the 2026-12-05 seed adds
+
+- **2,498 words (2,533 meanings)** that the dictionary's own text used but had no entry for: collected by a throwaway script,
+  judged `real` by the Gemini verifier, entries written by `gemini-4-argon` in batches (`src/generation/generate_entries_batch.py`)
+  and loaded through the REST API. Not human-reviewed.
+- **49 same-word pairs merged**: entries that differed only by an invisible character or a double space. The plain spelling was
+  kept, the 52 meanings it lacked were moved over, and the other copy is `status: DELETED`.
+- **Indexes** (`create-indexes.js`): one ACTIVE entry per spelling (unique), and a unique index on the word `id`.
 
 ### What the 2026-11-30 seed contains
 
