@@ -3,6 +3,7 @@ import { useLikes } from '../context/LikeContext';
 import { useAuth } from '../context/AuthContext';
 import { submitMeaningCreation, submitMeaningUpdate } from '../api';
 import LikeButton from './LikeButton';
+import { readableUrl } from '../lib/shareUrl';
 import LikedWordsPage from './LikedWordsPage';
 import SettingsPage from './SettingsPage';
 
@@ -147,7 +148,7 @@ export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onS
     if (!data?.spelling) return;
     const url = new URL(window.location.origin);
     url.pathname = `/bn/word/${encodeURIComponent(data.spelling)}`;
-    navigator.clipboard.writeText(url.toString()).catch(() => {});
+    navigator.clipboard.writeText(readableUrl(url)).catch(() => {});
     setShareCopied(true);
     setTimeout(() => setShareCopied(false), 2000);
   };

@@ -12,6 +12,7 @@ import AdminPanel from './components/AdminPanel';
 import ContributePanel from './components/ContributePanel';
 import ReviewPanel from './components/ReviewPanel';
 import AuthToast from './components/AuthToast';
+import { readableUrl } from './lib/shareUrl';
 
 // Parse /bn/word/ধরা  or  /bn-en/word/ধরা  or legacy ?word=ধরা
 function parseCurrentUrl() {
@@ -230,7 +231,7 @@ export default function App() {
     const url = selectedSpelling && viewMode === 'word'
       ? buildWordUrl(selectedSpelling, 'bn', null, searchQuery)
       : new URL(window.location.origin);
-    navigator.clipboard.writeText(url.toString()).catch(() => {});
+    navigator.clipboard.writeText(readableUrl(url)).catch(() => {});
   }, [searchQuery, selectedSpelling, viewMode]);
 
   // Settings and liked words have no address of their own, like the other pages below
