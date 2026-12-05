@@ -132,6 +132,21 @@ See: https://github.com/tkr22777/shobdo/security/dependabot
 
 ---
 
+## Learning & Personalisation
+
+### [ ] My words page — liked words for logged-in users — #150
+Parked. Login (Google) and likes already work, but `GET /api/v1/likes` returns only ids and the UI has no page for them. Add an account page
+("আমার শব্দ") listing the user's liked words with their first meaning, newest first, with unlike and open-word actions. Backend: return the
+words with spelling and first meaning in one call (no N+1). It is also the word source for study mode (#151).
+
+### [ ] Study mode — random self-study of words and meanings — #151
+Parked. Flashcards (reveal the meaning, "knew it / didn't") and/or a timed multiple-choice game (e.g. 60 s, 4 meanings, distractors from the same
+part of speech, score, streak, review of missed words). Word source: all words or the user's liked words (#150). Start anonymous with
+localStorage; per-user scores later. Needs a batch endpoint for N random words with distractors. Caveat: ~41k words are AI-added and not
+human-reviewed, so decide whether the game prefers curated words.
+
+---
+
 ## Content & Moderation
 
 ### [ ] Vulgarity classification + user filter
