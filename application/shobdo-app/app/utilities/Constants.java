@@ -55,4 +55,25 @@ public final class Constants {
             return String.format("Entity not found for id:%s", entityId);
         }
     }
+
+    // ---------------------------------------------------------------
+    // Word test (timed game): the test bank and the attempts
+    // ---------------------------------------------------------------
+    public static final String PREFIX_WORD_TEST_ID = "WT";
+    public static final String PREFIX_TEST_ATTEMPT_ID = "WTA";
+    public static final int TEST_QUESTION_COUNT = 40;
+    public static final int TEST_OPTION_COUNT = 4;
+    public static final int TEST_DURATION_SECONDS = 120;
+    /** An answer that arrives this long after the end is still accepted (network delay). */
+    public static final long TEST_ANSWER_GRACE_MS = 2000;
+    /** Stored tests kept ready; topped up at startup. Also the most one generate call may create. */
+    public static final int TEST_BANK_TARGET = 50;
+    /** Random words read to build one test. */
+    public static final int TEST_WORD_POOL_SIZE = 400;
+    public static final int TEST_MEANING_MIN_LENGTH = 8;
+    public static final int TEST_MEANING_MAX_LENGTH = 90;
+    /** A visitor's attempt is removed by Mongo this long after it started. */
+    public static final long TEST_VISITOR_ATTEMPT_TTL_HOURS = 24;
+    /** Previous attempts returned to a signed-in user, newest first. */
+    public static final int TEST_ATTEMPT_HISTORY_LIMIT = 50;
 }

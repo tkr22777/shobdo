@@ -145,4 +145,22 @@ GET     /api/v1/admin/users                             controllers.AdminControl
 # Assign a role to a user (ADMIN+ can assign USER/REVIEWER; OWNER can assign any):
 PUT     /api/v1/admin/users/:userId/role                controllers.AdminController.assignRole(userId: String)
 
+########################################
+# Word test (timed game) APIs:
+########################################
+# Test bank (ADMIN+: these carry the correct answers). /generate must be before /:id.
+POST    /api/v1/tests                                   controllers.WordTestController.createTest()
+POST    /api/v1/tests/generate                          controllers.WordTestController.generateTests()
+GET     /api/v1/tests                                   controllers.WordTestController.listTests()
+GET     /api/v1/tests/:id                               controllers.WordTestController.getTest(id: String)
+PUT     /api/v1/tests/:id                               controllers.WordTestController.updateTest(id: String)
+DELETE  /api/v1/tests/:id                               controllers.WordTestController.deleteTest(id: String)
+# Attempts (anyone may play; the list and delete need a signed-in user):
+POST    /api/v1/test-attempts                           controllers.TestAttemptController.startAttempt()
+GET     /api/v1/test-attempts                           controllers.TestAttemptController.listMyAttempts()
+GET     /api/v1/test-attempts/:id                       controllers.TestAttemptController.getAttempt(id: String)
+POST    /api/v1/test-attempts/:id/answers               controllers.TestAttemptController.answer(id: String)
+POST    /api/v1/test-attempts/:id/finish                controllers.TestAttemptController.finishAttempt(id: String)
+DELETE  /api/v1/test-attempts/:id                       controllers.TestAttemptController.deleteAttempt(id: String)
+
 GET     /assets/*file                                   controllers.Assets.at(path="public", file)
