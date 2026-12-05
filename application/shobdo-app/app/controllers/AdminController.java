@@ -11,6 +11,7 @@ import user.UserLogic;
 import user.objects.User;
 import user.objects.UserRole;
 import user.stores.UserStoreMongoImpl;
+import utilities.BuildInfo;
 import utilities.ShobdoLogger;
 import word.WordLogic;
 import word.caches.WordCache;
@@ -45,8 +46,12 @@ public class AdminController extends Controller {
         return ok();
     }
 
+    /** Liveness plus which build is running; the settings page shows every field. */
     public Result health() {
-        return ok("{ \"status\": \"OK\" }");
+        final Map<String, String> health = new java.util.LinkedHashMap<>();
+        health.put("status", "OK");
+        health.putAll(BuildInfo.current());
+        return ok(Json.toJson(health));
     }
 
     public Result listUsers() {

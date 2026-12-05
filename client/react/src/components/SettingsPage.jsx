@@ -1,6 +1,34 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
+const REPO_URL = 'https://github.com/tkr22777/shobdo';
+
+// Labels for the fields of /api/v1/health; a field without a label shows its own name.
+const HEALTH_LABELS = {
+  status: 'অবস্থা',
+  commit: 'সংস্করণ',
+  commitDate: 'কমিটের তারিখ',
+  branch: 'শাখা',
+  startedAt: 'চালু হয়েছে',
+};
+
+function formatDate(value) {
+  const date = new Date(value);
+  return isNaN(date) ? String(value) : date.toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function HealthValue({ name, value }) {
+  if (name === 'commit') {
+    return (
+      <a href={`${REPO_URL}/commit/${value}`} target="_blank" rel="noopener noreferrer">
+        {String(value).slice(0, 7)}
+      </a>
+    );
+  }
+  if (name === 'commitDate' || name === 'startedAt') return formatDate(value);
+  return String(value);
+}
+
 function StatusCheck() {
   const [status, setStatus] = useState('loading');
   const [details, setDetails] = useState(null);
@@ -41,7 +69,7 @@ function StatusCheck() {
           <table className="hc-table">
             <tbody>
               {Object.entries(details).map(([k, v]) => (
-                <tr key={k}><th>{k}</th><td>{String(v)}</td></tr>
+                <tr key={k}><th>{HEALTH_LABELS[k] || k}</th><td><HealthValue name={k} value={v} /></td></tr>
               ))}
             </tbody>
           </table>
