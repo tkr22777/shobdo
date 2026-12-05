@@ -11,6 +11,13 @@ Run from scripts/python_enrichment/:
     poetry run python src/discovery/verify_words.py               # all (resumable)
     poetry run python src/discovery/verify_words.py --report      # compare, no API call
 
+Any word list (a JSON list of words, or of objects with "word" or "token"):
+    poetry run python src/discovery/verify_words.py --words-file words.json --label tier_a \
+        --out-dir data/discovery/verify_missing_tokens --reuse-dir data/discovery/verify
+    ... --accepted data/discovery/verify_missing_tokens/accepted.json   # no API call
+  --reuse-dir: words already judged there are not sent again. --accepted writes the items
+  judged real with high or medium confidence, as they were in the words file.
+
 Candidates: data/discovery/candidates.json  ->  {model: [word or phrase, ...]}
 Per batch:  data/discovery/verify/<model>/batch_0007.json (items, raw answer, verdicts).
 A batch whose answer is incomplete gets no file and is retried next run. Words already
@@ -20,6 +27,7 @@ judged are skipped, so the batch size can change between runs.
 import argparse
 import sys
 import zlib
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -28,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from discovery.ranges import boundaries_fingerprint, prepare_words  # noqa: E402
 from discovery.verify import (  # noqa: E402
     SYSTEM_PROMPT,
+    accepted_words,
     build_items,
     build_user_prompt,
     parse_verdicts,
@@ -58,6 +67,34 @@ def already_verified(model_dir: Path) -> tuple[set[str], int]:
         i["word"] for f in files for i in load_json(f)["items"] if i["control"] is None
     }
     return words, max((int(f.stem.split("_")[1]) for f in files), default=-1) + 1
+
+
+def item_word(item) -> str:
+    return item if isinstance(item, str) else item.get("word") or item.get("token")
+
+
+def candidate_verdicts(*dirs: Path) -> dict[str, dict]:
+    """{word: verdict} for every candidate (not control) judged under the given
+    folders; a later folder wins."""
+    out = {}
+    for f in (f for d in dirs for f in sorted(d.glob("*/batch_*.json"))):
+        batch = load_json(f)
+        for item, verdict in zip(batch["items"], batch["verdicts"]):
+            if item["control"] is None:
+                out[item["word"]] = verdict
+    return out
+
+
+def write_accepted(items: list, verdicts: dict[str, dict], path: str) -> None:
+    words = [item_word(i) for i in items]
+    judged = [verdicts[w] for w in words if w in verdicts]
+    keep = accepted_words(judged)
+    save_json(path, [i for i in items if item_word(i) in keep])
+    counts = Counter(f"{v['verdict']}/{v.get('confidence', '')}" for v in judged)
+    logger.info(
+        f"{len(keep)} accepted of {len(judged)} judged ({len(words) - len(judged)} "
+        f"not judged yet) -> {path} | {dict(counts.most_common())}"
+    )
 
 
 def verify_batch(
@@ -118,21 +155,40 @@ def main():
     parser.add_argument(
         "--report", action="store_true", help="Compare verdicts; no API call"
     )
+    parser.add_argument("--words-file", help="Verify this word list instead")
+    parser.add_argument("--label", default="words", help="Folder for --words-file")
+    parser.add_argument("--reuse-dir", help="Skip words already judged in this folder")
+    parser.add_argument("--accepted", help="Write the accepted items; no API call")
     args = parser.parse_args()
     out_dir = Path(args.out_dir)
 
     if args.report:
         return report(out_dir)
 
+    reuse = [Path(args.reuse_dir)] if args.reuse_dir else []
+    if args.words_file:
+        items = load_json(args.words_file) or sys.exit(f"No words in {args.words_file}")
+        if args.accepted:
+            verdicts = candidate_verdicts(*reuse, out_dir)
+            return write_accepted(items, verdicts, args.accepted)
+
     sets = load_json(args.sets_file) or sys.exit("Run generate_prefix_sets.py first.")
     dictionary = prepare_words([w for s in sets["sets"] for w in s["words"]])
-    layout_id = boundaries_fingerprint([s["range_start"] for s in sets["sets"]])
-    layout_dir = Path(args.missing_dir) / layout_id
-    candidates = collect_candidates(layout_dir)
-    save_json(args.candidates, candidates)
-    logger.info(
-        f"candidates: { {m: len(w) for m, w in candidates.items()} } -> {args.candidates}"
-    )
+    if args.words_file:
+        reused = candidate_verdicts(*reuse)
+        words = list(dict.fromkeys(item_word(i) for i in items))
+        candidates = {args.label: [w for w in words if w not in reused]}
+        logger.info(
+            f"{len(words)} words, {len(words) - len(candidates[args.label])} reused"
+        )
+    else:
+        layout_id = boundaries_fingerprint([s["range_start"] for s in sets["sets"]])
+        layout_dir = Path(args.missing_dir) / layout_id
+        candidates = collect_candidates(layout_dir)
+        save_json(args.candidates, candidates)
+        logger.info(
+            f"candidates: { {m: len(w) for m, w in candidates.items()} } -> {args.candidates}"
+        )
 
     known = set(dictionary) | {w for ws in candidates.values() for w in ws}
     todo = []
