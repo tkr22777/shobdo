@@ -12,9 +12,21 @@ const HEALTH_LABELS = {
   startedAt: 'চালু হয়েছে',
 };
 
+// "৫ ডিসেম্বর, ২০২৬ এ ১০:২৩ AM (১২ মিনিট আগে)", in the viewer's own time zone
 function formatDate(value) {
   const date = new Date(value);
-  return isNaN(date) ? String(value) : date.toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' });
+  if (isNaN(date)) return String(value);
+  const absolute = date.toLocaleString('bn-BD', { dateStyle: 'long', timeStyle: 'short' });
+  return `${absolute} (${timeAgo(date)})`;
+}
+
+function timeAgo(date) {
+  const relative = new Intl.RelativeTimeFormat('bn', { numeric: 'auto' });
+  const minutes = Math.round((date - Date.now()) / 60000); // negative: in the past
+  if (Math.abs(minutes) < 60) return relative.format(minutes, 'minute');
+  const hours = Math.round(minutes / 60);
+  if (Math.abs(hours) < 24) return relative.format(hours, 'hour');
+  return relative.format(Math.round(hours / 24), 'day');
 }
 
 function HealthValue({ name, value }) {
@@ -71,6 +83,10 @@ function StatusCheck() {
               {Object.entries(details).map(([k, v]) => (
                 <tr key={k}><th>{HEALTH_LABELS[k] || k}</th><td><HealthValue name={k} value={v} /></td></tr>
               ))}
+              <tr>
+                <th>সোর্স কোড</th>
+                <td><a href={REPO_URL} target="_blank" rel="noopener noreferrer">{REPO_URL.replace('https://', '')}</a></td>
+              </tr>
             </tbody>
           </table>
         </div>
