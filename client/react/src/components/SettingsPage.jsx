@@ -177,10 +177,10 @@ export default function SettingsPage({ onShowLiked }) {
       {/* Likes: beta notice, shown to everyone */}
       <div className="settings-section">
         <div className="settings-section-title">
-          পছন্দের শব্দ <span className="settings-beta-badge">বিটা</span>
+          পছন্দের শব্দ <span className="settings-beta-badge">Beta</span>
         </div>
         <p className="settings-body-text">
-          শব্দ পছন্দ করার সুবিধাটি (♥) এখনও বিটা পর্যায়ে আছে। তাই আপনার পছন্দের
+          শব্দ পছন্দ করার সুবিধাটি (♥) এখনও Beta পর্যায়ে আছে। তাই আপনার পছন্দের
           শব্দগুলোর হিসাব সবসময় ঠিকঠাক না-ও থাকতে পারে।
         </p>
         <p className="settings-body-text">
