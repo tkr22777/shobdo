@@ -1504,9 +1504,13 @@ ul { list-style: none; }
 .like-btn:hover,
 .like-btn.liked { color: #e05; }
 
+.like-heart { display: block; }
+.like-btn.liked .like-heart { fill: currentColor; }
+
 .like-count {
   font-size: .75rem;
   color: var(--muted);
+  margin-left: 1px;
 }
 
 /* Button, count and message share one box, so the message can sit over the page
