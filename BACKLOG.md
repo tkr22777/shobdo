@@ -183,6 +183,12 @@ Add a `vulgarityLevel` field to the Word schema (e.g. `NONE`, `MILD`, `EXPLICIT`
 
 ## UX / Polish
 
+### [ ] Mobile apps with the dictionary stored on the phone — #177
+Parked; may be tackled later. Wrap the React app with Capacitor for iPhone and Android (nearly all frontend code shared) and keep the
+words in a local database: about 28 MB to download, 122 MB on the phone. Needs a local data source behind `api.js`, the search ranking
+in shared JavaScript, native Google sign-in plus Sign in with Apple, and store accounts. Order: offline mode on the website first, then
+Android, then iPhone.
+
 ### [ ] PWA install prompt — surface "Add to Home Screen"
 PWA manifest + service worker are already in place (app is installable).
 Add an in-app install prompt so users on mobile are actively nudged to save
