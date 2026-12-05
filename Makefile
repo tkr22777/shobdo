@@ -30,10 +30,16 @@ build-react: generate-react-env generate-sitemap
 start-docker-compose: build-react
 	docker-compose -f deploy/docker-compose.yml up -d
 
+# The commit a Docker image is built from; /api/v1/health reports it.
+GIT_BUILD_ARGS = --build-arg GIT_COMMIT=$(shell git rev-parse HEAD) \
+	--build-arg GIT_COMMIT_DATE=$(shell git log -1 --format=%cI) \
+	--build-arg GIT_BRANCH=$(shell git rev-parse --abbrev-ref HEAD)
+
 build-combined-image:
 	$(eval GOOGLE_CLIENT_ID=$(shell grep --color=never '^SHOBDO_GOOGLE_CLIENT_ID=' deploy/local.env | cut -d'=' -f2-))
 	docker build \
 		--build-arg VITE_GOOGLE_CLIENT_ID=$(GOOGLE_CLIENT_ID) \
+		$(GIT_BUILD_ARGS) \
 		-f deploy/Dockerfile \
 		-t shobdo-combined \
 		.

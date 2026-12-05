@@ -25,13 +25,18 @@ build: spin-up-mongodb-container spin-up-redis-container
 	rm -rf target/universal/*
 	sbt clean test dist
 
+# The commit the image is built from; /api/v1/health reports it.
+GIT_BUILD_ARGS = --build-arg GIT_COMMIT=$(shell git rev-parse HEAD) \
+	--build-arg GIT_COMMIT_DATE=$(shell git log -1 --format=%cI) \
+	--build-arg GIT_BRANCH=$(shell git rev-parse --abbrev-ref HEAD)
+
 build-docker-image:
 	# Build from pre-built zip file
-	docker build --no-cache=true --build-arg BUILD_FROM_SOURCE=false -t ${DOCKER_IMAGE_NAME} .
+	docker build --no-cache=true --build-arg BUILD_FROM_SOURCE=false $(GIT_BUILD_ARGS) -t ${DOCKER_IMAGE_NAME} .
 
 build-docker-image-from-source:
 	# Build from source
-	docker build --no-cache=true -t ${DOCKER_IMAGE_NAME} .
+	docker build --no-cache=true $(GIT_BUILD_ARGS) -t ${DOCKER_IMAGE_NAME} .
 
 exec-shobdo-container-cli:
 	docker exec -it shobdo-instance /bin/bash

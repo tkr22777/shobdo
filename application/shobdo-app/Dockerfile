@@ -76,5 +76,14 @@ VOLUME ["/shobdo-app/logs"]
 # Set environment variables for logging
 ENV LOG4J_FORMAT_MSG_NO_LOOKUPS=true
 
+# Build metadata, reported by /api/v1/health. Kept last so a new commit rebuilds only this layer.
+# Passed by the Makefile; on Render the backend reads RENDER_GIT_COMMIT / RENDER_GIT_BRANCH instead.
+ARG GIT_COMMIT
+ARG GIT_COMMIT_DATE
+ARG GIT_BRANCH
+ENV SHOBDO_GIT_COMMIT=$GIT_COMMIT \
+    SHOBDO_GIT_COMMIT_DATE=$GIT_COMMIT_DATE \
+    SHOBDO_GIT_BRANCH=$GIT_BRANCH
+
 # Run with the correct configuration for Play framework
 CMD /shobdo-app/bin/shobdo-app-0.11-SNAPSHOT/bin/shobdo-app -Dplay.crypto.secret=testtahsin

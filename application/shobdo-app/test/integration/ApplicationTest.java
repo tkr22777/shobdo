@@ -44,6 +44,18 @@ public class ApplicationTest extends WithServer {
     }
 
     @Test
+    public void health_reportsOkAndWhenTheServiceStarted() {
+        Helpers.running(Helpers.fakeApplication(), () -> {
+                Result result = Helpers.route(Helpers.fakeRequest(Helpers.GET, "/api/v1/health"));
+                Assert.assertEquals(Helpers.OK, result.status());
+                com.fasterxml.jackson.databind.JsonNode health = play.libs.Json.parse(Helpers.contentAsString(result));
+                Assert.assertEquals("OK", health.get("status").asText());
+                Assert.assertFalse(java.time.Instant.parse(health.get("startedAt").asText()).isAfter(java.time.Instant.now()));
+            }
+        );
+    }
+
+    @Test
     public void testConfig() {
         Assert.assertEquals("27017",
             ConfigFactory.load().getString("shobdo.mongodb.port"));
