@@ -172,7 +172,7 @@ export default function WordDetail({ data, viewMode, onTagClick }) {
             <button className="meaning-share-btn" onClick={handleShare}>
               {shareCopied ? <><CheckSVG /> কপি হয়েছে</> : <><ShareSVG /> শেয়ার</>}
             </button>
-            <LikeButton wordId={data.id} />
+            <LikeButton key={data.id} wordId={data.id} />
           </div>
         </div>
         <div className="article-body">

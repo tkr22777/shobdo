@@ -46,7 +46,8 @@ public class LikeStoreMongoImpl implements LikeStore {
         query.put("wordId", wordId);
         final Document update = new Document("$set",
             new Document(Constants.MONGO_DOC_KEY_STATUS, EntityStatus.DELETED.toString()));
-        likesCollection.updateOne(query, update);
+        // updateMany: if the same like was ever stored twice, unliking removes every copy
+        likesCollection.updateMany(query, update);
         log.debug("deleteLike (soft) userId:" + userId + " wordId:" + wordId);
     }
 

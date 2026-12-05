@@ -42,14 +42,14 @@ public class LikeController extends Controller {
         final String wordId = body.get("wordId").asText();
         final String userId = userIdOpt.get();
         try {
-            final boolean liked = likeLogic.toggleLike(userId, wordId);
+            likeLogic.addLike(userId, wordId);
             final Map<String, Object> response = new HashMap<>();
-            response.put("liked", liked);
+            response.put("liked", true);
             response.put("wordId", wordId);
             return ok(Json.toJson(response));
         } catch (Exception ex) {
             log.error("@LC001 likeWord error userId:" + userId + " wordId:" + wordId, ex);
-            return internalServerError(Json.toJson(Collections.singletonMap("error", "Failed to toggle like")));
+            return internalServerError(Json.toJson(Collections.singletonMap("error", "Failed to like")));
         }
     }
 
