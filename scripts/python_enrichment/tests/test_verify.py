@@ -248,3 +248,114 @@ def test_changing_the_batch_size_never_verifies_a_word_twice(workspace, monkeypa
     assert sorted(judged) == ["নতুন১", "নতুন২", "নতুন৩", "নতুন৪"]  # each exactly once
     names = sorted(p.name for p in (tmp / "verify/model-a").glob("batch_*.json"))
     assert names == ["batch_0000.json", "batch_0001.json"]  # numbering continues
+
+
+# ── --words-file: verify any word list ───────────────────────────────────────
+
+
+def verdict(word, verdict="real", confidence="high"):
+    return {"word": word, "verdict": verdict, "confidence": confidence}
+
+
+def test_accepted_means_real_with_high_or_medium_confidence():
+    verdicts = [
+        verdict("ক"),
+        verdict("খ", confidence="medium"),
+        verdict("গ", confidence="low"),
+        verdict("ঘ", "invented"),
+        {"word": "ঙ", "verdict": "missing"},
+    ]
+    assert verify.accepted_words(verdicts) == {"ক", "খ"}
+
+
+@pytest.fixture
+def word_list(workspace):
+    tmp, run = workspace
+    items = ["নতুন১", {"token": "নতুন২", "context": "ক"}, {"word": "নতুন৩"}, "পুরনো", "আগের"]  # fmt: skip
+    words_file = tmp / "words.json"
+    words_file.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+    earlier = {
+        "items": [
+            {"word": "পুরনো", "control": None},
+            {"word": "নতুন১", "control": "real"},
+            {"word": "আগের", "control": None},
+        ],
+        "verdicts": [
+            verdict("পুরনো", "invented"),
+            verdict("নতুন১", "invented"),
+            verdict("আগের"),
+        ],
+    }  # judged before; "নতুন১" was only a control there, so it does not count
+    (tmp / "old" / "model-x").mkdir(parents=True)
+    (tmp / "old" / "model-x" / "batch_0000.json").write_text(
+        json.dumps(earlier, ensure_ascii=False), encoding="utf-8"
+    )
+
+    def run_list(*extra):
+        run("--words-file", str(words_file), "--label", "mine",
+            "--reuse-dir", str(tmp / "old"), *extra)  # fmt: skip
+
+    return tmp, run_list, items
+
+
+def test_a_word_list_is_verified_under_its_label_without_sending_reused_words(
+    word_list, monkeypatch
+):
+    tmp, run_list, _ = word_list
+    sent = []
+
+    def ask(client, system_prompt, user_prompt):
+        sent.append(user_prompt)
+        return answer_all_real(client, system_prompt, user_prompt)
+
+    monkeypatch.setattr(verify_words, "ask_json", ask)
+    run_list()
+    files = sorted((tmp / "verify").glob("*/batch_*.json"))
+    assert [f.parent.name for f in files] == ["mine", "mine"]  # 3 words, 2 per batch
+    judged = [
+        i["word"]
+        for f in files
+        for i in json.loads(f.read_text(encoding="utf-8"))["items"]
+        if i["control"] is None
+    ]
+    assert sorted(judged) == ["নতুন১", "নতুন২", "নতুন৩"]
+    assert "পুরনো" not in "".join(sent)  # judged earlier: not sent again
+    assert "আগের" not in "".join(sent)
+    assert not (tmp / "cand.json").exists()  # the models' candidates file is untouched
+
+    sent.clear()
+    run_list()
+    assert sent == []  # resumable like the normal mode
+
+
+def test_accepted_file_keeps_the_items_judged_real_here_or_earlier(
+    word_list, monkeypatch
+):
+    tmp, run_list, items = word_list
+
+    def ask(client, system_prompt, user_prompt):
+        words = [line.split(". ", 1)[1] for line in user_prompt.splitlines()[1:]]
+        kinds = {"নতুন৩": "inflected"}
+        return json.dumps(
+            [verdict(w, kinds.get(w, "real")) for w in words], ensure_ascii=False
+        )
+
+    monkeypatch.setattr(verify_words, "ask_json", ask)
+    run_list()
+
+    run_list("--accepted", str(tmp / "accepted.json"))
+    accepted = json.loads((tmp / "accepted.json").read_text(encoding="utf-8"))
+    # নতুন৩ inflected, পুরনো invented earlier, আগের real earlier; objects kept as given
+    assert accepted == [items[0], items[1], "আগের"]
+
+
+def test_writing_the_accepted_list_never_calls_the_api(word_list, monkeypatch):
+    tmp, run_list, _ = word_list
+    sent = []
+    monkeypatch.setattr(
+        verify_words, "ask_json", lambda c, s, u: sent.append(u) or "[]"
+    )
+    run_list("--accepted", str(tmp / "accepted.json"))  # nothing verified yet
+    assert sent == []
+    accepted = json.loads((tmp / "accepted.json").read_text(encoding="utf-8"))
+    assert accepted == ["আগের"]  # only the word judged real earlier

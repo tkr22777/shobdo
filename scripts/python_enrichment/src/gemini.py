@@ -45,14 +45,33 @@ def json_config(system_prompt: str) -> types.GenerateContentConfig:
     )
 
 
-def ask_json(client: genai.Client, system_prompt: str, user_prompt: str) -> str:
-    """One request; returns the raw JSON text (empty string if the model returned none)."""
+def ask_json_with_usage(
+    client: genai.Client, system_prompt: str, user_prompt: str
+) -> tuple[str, dict]:
+    """One request; returns (raw JSON text, usage). Usage holds the token counts the API
+    reports (prompt, output, thoughts, total) and the finish reason, e.g. MAX_TOKENS."""
     response = client.models.generate_content(
         model=settings.GEMINI_MODEL,
         contents=user_prompt,
         config=json_config(system_prompt),
     )
-    return response.text or ""
+    meta = response.usage_metadata
+    candidates = response.candidates or []
+    usage = {
+        "prompt_tokens": getattr(meta, "prompt_token_count", None),
+        "output_tokens": getattr(meta, "candidates_token_count", None),
+        "thoughts_tokens": getattr(meta, "thoughts_token_count", None),
+        "total_tokens": getattr(meta, "total_token_count", None),
+        "finish_reason": (
+            getattr(candidates[0].finish_reason, "name", None) if candidates else None
+        ),
+    }
+    return response.text or "", usage
+
+
+def ask_json(client: genai.Client, system_prompt: str, user_prompt: str) -> str:
+    """One request; returns the raw JSON text (empty string if the model returned none)."""
+    return ask_json_with_usage(client, system_prompt, user_prompt)[0]
 
 
 if __name__ == "__main__":

@@ -55,6 +55,23 @@ discovery   ────────────────────┘
 4. **discovery** — independently discover missing words by querying Gemini per contiguous range; suggestions are checked and routed to the right range in code
 5. **cleanup** — classify every word in the DB to flag inflections and garbage for removal
 
+### Verify a word list, then generate entries in batches
+
+```bash
+V="--words-file words.json --label tier_a --out-dir data/discovery/verify_missing_tokens --reuse-dir data/discovery/verify"
+poetry run python src/discovery/verify_words.py $=V                  # 1. judge (200 words per request)
+poetry run python src/discovery/verify_words.py $=V --accepted data/discovery/verify_missing_tokens/accepted.json
+
+G="--words-file data/discovery/verify_missing_tokens/accepted.json --out-dir data/generation/missing_tokens_a"
+poetry run python src/generation/generate_entries_batch.py $=G --limit 2   # 2. try 2 requests of 50 words
+poetry run python src/generation/generate_entries_batch.py $=G             #    all (resumable)
+poetry run python src/generation/generate_entries_batch.py $=G --combine   #    entries.json + left_out.json
+```
+
+- `words.json`: a JSON list of words, or of `{"word", "context"}` objects. `--reuse-dir` skips words judged before; accepted = `real` with high or medium confidence.
+- The prompt is `src/generation/entry_batch_prompt.md`. Every answer is checked in code (`src/generation/batch_entries.py`); a word that fails is asked once more, then listed in `left_out.json`.
+- `entries.json` is `{word: [entry, ...]}`, the input of `upload_missing_entries.py`. (`$=V` is zsh; in bash write `$V`.)
+
 ### Key data files (gitignored, on disk only)
 
 | File | Description |

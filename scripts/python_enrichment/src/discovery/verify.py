@@ -149,6 +149,15 @@ def parse_verdicts(raw: str, asked: list[str]) -> list[dict]:
     return out
 
 
+def accepted_words(verdicts: list[dict]) -> set[str]:
+    """Words judged real with high or medium confidence."""
+    return {
+        v["word"]
+        for v in verdicts
+        if v["verdict"] == "real" and v.get("confidence") in ("high", "medium")
+    }
+
+
 def summarize(batches: list[dict]) -> dict[str, Counter]:
     """Verdict counts per group: each model's candidates, plus the two control groups."""
     groups: dict[str, Counter] = {}
