@@ -4,6 +4,7 @@ import { useLikes } from '../context/LikeContext';
 import { toBengaliDigits } from '../lib/bengali';
 import { initialsOf } from './AuthSlot';
 import GoogleSignIn from './GoogleSignIn';
+import HeartIcon from './HeartIcon';
 
 const REPO_URL = 'https://github.com/tkr22777/shobdo';
 
@@ -122,7 +123,7 @@ function AccountSection({ onShowLiked }) {
         </div>
         <div className="settings-account-actions">
           <button type="button" className="hc-refresh-btn" onClick={onShowLiked}>
-            <span aria-hidden="true">♥</span> পছন্দের শব্দ
+            <HeartIcon filled inline /> পছন্দের শব্দ
           </button>
           <button type="button" className="settings-signout-btn" onClick={signOut}>
             সাইন আউট
@@ -177,7 +178,7 @@ export default function SettingsPage({ onShowLiked }) {
           পছন্দের শব্দ <span className="settings-beta-badge">Beta</span>
         </div>
         <p className="settings-body-text">
-          শব্দ পছন্দ করার সুবিধাটি (♥) এখনও Beta পর্যায়ে আছে। তাই আপনার পছন্দের
+          শব্দ পছন্দ করার সুবিধাটি (<HeartIcon filled inline />) এখনও Beta পর্যায়ে আছে। তাই আপনার পছন্দের
           শব্দগুলোর হিসাব সবসময় ঠিকঠাক না-ও থাকতে পারে।
         </p>
         <p className="settings-body-text">

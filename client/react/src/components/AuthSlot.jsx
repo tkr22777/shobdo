@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import GoogleSignIn from './GoogleSignIn';
+import HeartIcon from './HeartIcon';
 
 const UserIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
@@ -79,7 +80,7 @@ export default function AuthSlot({ onShowLiked, onShowAccount }) {
         </div>
         <div className="auth-links">
           <button type="button" className="auth-link auth-link--liked" onClick={onShowLiked}>
-            <span aria-hidden="true">♥</span> পছন্দের শব্দ
+            <HeartIcon filled inline /> পছন্দের শব্দ
           </button>
           <span aria-hidden="true">·</span>
           <button type="button" className="auth-link" onClick={signOut}>সাইন আউট</button>

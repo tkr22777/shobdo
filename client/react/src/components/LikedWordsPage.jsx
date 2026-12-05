@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLikes } from '../context/LikeContext';
 import { toBengaliDigits } from '../lib/bengali';
 import GoogleSignIn from './GoogleSignIn';
+import HeartIcon from './HeartIcon';
 import LikeButton from './LikeButton';
 
 function Skeleton() {
@@ -79,7 +80,7 @@ export default function LikedWordsPage({ onOpenWord }) {
             : 'পছন্দের শব্দ দেখতে সাইন ইন করুন।'}
         </p>
         <p className="liked-state-hint">
-          সাইন ইন করে যেকোনো শব্দের পাশের ♡ চিহ্নে চাপ দিলে শব্দটি এখানে জমা থাকবে।
+          সাইন ইন করে যেকোনো শব্দের পাশের <HeartIcon inline /> চিহ্নে চাপ দিলে শব্দটি এখানে জমা থাকবে।
         </p>
         <GoogleSignIn />
       </div>
@@ -99,7 +100,7 @@ export default function LikedWordsPage({ onOpenWord }) {
       <div className="liked-state">
         <p className="liked-state-title">এখনও কোনো পছন্দের শব্দ নেই</p>
         <p className="liked-state-hint">
-          যেকোনো শব্দের পাশের ♡ চিহ্নে চাপ দিলে শব্দটি এখানে জমা থাকবে।
+          যেকোনো শব্দের পাশের <HeartIcon inline /> চিহ্নে চাপ দিলে শব্দটি এখানে জমা থাকবে।
         </p>
       </div>
     );
