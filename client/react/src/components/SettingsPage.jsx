@@ -5,6 +5,7 @@ import { toBengaliDigits } from '../lib/bengali';
 import { initialsOf } from './AuthSlot';
 import GoogleSignIn from './GoogleSignIn';
 import HeartIcon from './HeartIcon';
+import { serverDownMessage } from '../lib/serverDown';
 
 const REPO_URL = 'https://github.com/tkr22777/shobdo';
 
@@ -57,14 +58,18 @@ function StatusCheck() {
     setDetails(null);
     setError(null);
     fetch('/api/v1/health', { headers: { Accept: 'application/json' } })
-      .then(res => res.json().then(data => ({ ok: res.ok, data })))
-      .then(({ ok, data }) => {
-        setStatus(ok ? 'healthy' : 'unhealthy');
+      .then(res => {
+        // While the backend restarts the proxy answers with an HTML error page, not JSON
+        if (!res.ok) throw new Error('not ok');
+        return res.json();
+      })
+      .then(data => {
+        setStatus('healthy');
         if (data && typeof data === 'object') setDetails(data);
       })
-      .catch(err => {
+      .catch(() => {
         setStatus('unhealthy');
-        setError(err.message);
+        setError(serverDownMessage());
       });
   }, []);
 
