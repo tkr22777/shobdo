@@ -7,8 +7,8 @@ GitHub issues are the source of truth — this file is a human-readable summary.
 
 ## Next up (priority order, 2026-12-04)
 
-1. **Search quick wins** (#148): ranking, input escaping and a warmed cache are done in the backend; still open: search all Ridmik candidates (frontend).
-2. **Phonetic folding** (#148, 2–3 days): `rishi`/`hrishi` and near-miss spellings find the word; needs a search key per word.
+1. **Search** (#148): backend ranking done; sound-alike suggestions in the browser done (`lib/phonetic`). Still open: words outside the seed, prefixes typed mid-word.
+2. **Missing words from other dictionaries**: 9,323 strong candidates found (gitignored `data/discovery/external_sources/`); needs verification like the missing-token run.
 3. **My words page** (#150): built (beta); still open: confirm login works on production (#85), remove likes when their word is deleted.
 4. **Study mode** (#151, 2–3 days): flashcards first, timed game later.
 5. **Data polish** (#144 remainder, then #145): foreign text in synonym lists; reciprocal synonyms.
@@ -116,8 +116,8 @@ Full analysis, numbers and open decisions are in #140. Do this before the full w
 ### [ ] Autocomplete / typeahead — #89
 New endpoint: `GET /api/v1/words/suggest?q=<prefix>` → dropdown while typing.
 
-### [ ] Phonetic folding for search suggestions — #148
-Parked. Searching a word like Rishi/Hrishi suggested a different word: only the top Ridmik transliteration is searched, by an unescaped
+### [~] Phonetic folding for search suggestions — #148
+Browser part built (`client/react/src/lib/phonetic`, data regenerated from the seed). Older plan below: Searching a word like Rishi/Hrishi suggested a different word: only the top Ridmik transliteration is searched, by an unescaped
 prefix regex with no ranking (production has a `{status, spelling}` index; local/seed does not). Plan: (1) a folded phonetic search key per word (ই/ঈ, শ/ষ/স, ন/ণ, ঋ≈রি, ...) matched
 against the folded input, with a local-first data migration; (2) search all Ridmik candidates; (3) create the indexes at startup and escape the
 input; (4) ranking (exact, shorter, popular; demote phrases); (5) edit-distance "did you mean" fallback. Related: #89.
