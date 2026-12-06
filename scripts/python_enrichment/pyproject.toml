@@ -13,7 +13,7 @@ google-auth-oauthlib = "^1.2.1"
 google-api-python-client = "^2.159.0"
 colorlog = "^6.9.0"
 pymongo = "^4.6.0"
-protobuf = "^5.29.6"
+protobuf = ">=5.29.6,<8.0.0"
 google-genai = "^3.6.1"
 
 [tool.poetry.group.dev.dependencies]
