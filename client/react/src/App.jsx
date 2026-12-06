@@ -3,6 +3,8 @@ import { Helmet } from 'react-helmet-async';
 import { searchWords, getWordDetail } from './api';
 import { RidmikParser } from './lib/ridmik';
 import { useLocalStorage } from './hooks/useLocalStorage';
+import { usePhoneticData } from './hooks/usePhoneticData';
+import { planSearch } from './lib/phonetic/searchPlan';
 import { useAuth } from './context/AuthContext';
 import Masthead from './components/Masthead';
 import SearchBar from './components/SearchBar';
@@ -71,6 +73,10 @@ export default function App() {
   const panelRef = useRef(null);
   const handleRef = useRef(null);
   const isInitialLoad = useRef(true);
+  // Sound-alike suggestions (রিশি → ঋষি); null until loaded, then search uses it.
+  const phonetic = usePhoneticData();
+  const phoneticRef = useRef(null);
+  phoneticRef.current = phonetic;
 
   // Apply theme to <html>
   useEffect(() => {
@@ -107,13 +113,11 @@ export default function App() {
       setCandidates([]);
       return;
     }
-    const parser = new RidmikParser();
-    const hasEnglish = /[a-z]/i.test(query);
-    const allCandidates = hasEnglish ? parser.toCandidates(query) : [];
-    const searchString = hasEnglish ? (allCandidates[0] || parser.toBangla(query)) : query;
+    const { searchString, candidates: choices, converted } =
+      planSearch(query, new RidmikParser(), phoneticRef.current);
 
-    setTransliterated(hasEnglish ? 'অনুসন্ধানকৃত শব্দ: ' + searchString : '');
-    setCandidates(hasEnglish && allCandidates.length > 1 ? allCandidates : []);
+    setTransliterated(converted ? 'অনুসন্ধানকৃত শব্দ: ' + searchString : '');
+    setCandidates(choices);
 
     // Only hit the API if the resolved string is Bengali (no remaining English)
     if (!/[a-z]/i.test(searchString)) {
@@ -129,6 +133,12 @@ export default function App() {
   }, []);
 
   const debouncedSearch = useCallback(debounce(performSearch, 120), [performSearch]);
+
+  // When the phonetic data arrives after something was typed in English, offer its words.
+  useEffect(() => {
+    if (phonetic && /[a-z]/i.test(searchQuery)) performSearch(searchQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phonetic]);
 
   // URL sync on mount
   useEffect(() => {

@@ -22,6 +22,10 @@ generate-react-env:
 generate-sitemap:
 	node scripts/generate-sitemap.mjs
 
+# Rebuild the search box's sound-alike data from the seed (commit the result after a seed update)
+generate-phonetic-data:
+	node scripts/generate-phonetic-data.mjs
+
 # Install React dependencies and build the production bundle into client/react/dist/
 build-react: generate-react-env generate-sitemap
 	npm --prefix client/react install
