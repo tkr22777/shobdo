@@ -146,7 +146,6 @@ export default function SearchBar({ value, transliterated, candidates = [], onCh
                   onCandidateSelect(candidate);
                 }}
               >
-                <SearchSVG />
                 {candidate}
               </li>
             ))}
