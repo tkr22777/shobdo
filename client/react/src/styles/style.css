@@ -413,13 +413,6 @@ ul { list-style: none; }
   gap: 8px;
 }
 
-.suggestion-item .search-icon {
-  flex-shrink: 0;
-  width: 13px;
-  height: 13px;
-  color: var(--muted);
-}
-
 .suggestion-item:hover,
 .suggestion-item.highlighted {
   background: var(--accent-light);
