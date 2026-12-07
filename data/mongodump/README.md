@@ -121,8 +121,9 @@ mongosh "$ATLAS_URI/Dictionary" --quiet data/mongodump/create-indexes.js
 
 | Snapshot | Words | Date | Notes |
 |----------|-------|------|-------|
-| `Dictionary.gz` (seed, **Git LFS**) | 150,524 active (+2,185 soft-deleted) | 2026-12-05 | 2026-11-30 seed + 2,498 words found in the dictionary's own text + 49 same-word pairs merged; unique indexes |
-| `snapshots/2026-12-05_10-55-41_deduped-unique-indexes` | 150,524 active | 2026-12-05 | Source of current seed (not committed) |
+| `Dictionary.gz` (seed, **Git LFS**) | 158,059 active (+2,185 soft-deleted) | 2026-12-06 | 2026-12-05 seed + 7,535 words found in other Bangla dictionaries; same as production |
+| `snapshots/2026-12-06_20-08-16_external-dictionary-words` | 158,059 active | 2026-12-06 | Source of current seed (not committed) |
+| `snapshots/2026-12-05_10-55-41_deduped-unique-indexes` | 150,524 active | 2026-12-05 | Previous seed (not committed) |
 | `snapshots/2026-11-30_19-02-03_nfc-text-and-corrected-spellings` | 148,075 active | 2026-11-30 | Previous seed (not committed) |
 | `snapshots/2026-03-20_15-55-04_post-foreign-script-cleanup` | 107,908 | 2026-03-20 | Previous seed (not committed) |
 | `snapshots/atlas_post_upload.gz` | 107,943 | 2026-03-05 | Pre-cleanup reference |
@@ -132,6 +133,12 @@ mongosh "$ATLAS_URI/Dictionary" --quiet data/mongodump/create-indexes.js
 `Dictionary.gz` is stored with **Git LFS** (see `.gitattributes`), so each seed update adds a small pointer to git history instead of
 ~30 MB. Install it before cloning (`brew install git-lfs && git lfs install`); without it the file is a tiny text pointer and
 `mongorestore` fails. After cloning without LFS run `git lfs pull`.
+
+### What the 2026-12-06 seed adds
+
+- **7,535 words** listed in at least two other open Bangla word lists but missing here: judged `real` by the Gemini verifier
+  (hidden controls), entries written in batches with the same prompt as below, loaded through the REST API. Not human-reviewed.
+- The seed now holds only `Words`, `UserRequests` and `Analytics` (no local test data such as `WordTests`).
 
 ### What the 2026-12-05 seed adds
 
