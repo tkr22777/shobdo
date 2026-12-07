@@ -14,6 +14,11 @@ public final class Constants {
     public static final int SEARCH_WARM_MIN_GROUP_SIZE = 200;
     public static final long SEARCH_WARM_PAUSE_MS = 50;
 
+    /** Upper limits of the in-memory caches (least recently used entries go first). A full word is a
+     *  few KB and a search answer ~40 short entries, so both stay around 20 MB at most. */
+    public static final int CACHE_MAX_WORDS = 5000;
+    public static final int CACHE_MAX_SEARCHES = 3000;
+
     /** Words one user can have liked at the same time. */
     public static final int MAX_LIKES_PER_USER = 200;
 
