@@ -155,6 +155,24 @@ public class PhraseLogicTest {
     }
 
     @Test
+    public void ofTheDay_sameAllDay_nextOneTomorrow_wrapsAround() {
+        when(store.count(PhraseKind.IDIOM)).thenReturn(3L);
+        when(store.getAtIndex(eq(PhraseKind.IDIOM), anyInt()))
+            .thenAnswer(inv -> stored("PHR-" + inv.getArgument(1), "বাগধারা " + inv.getArgument(1)));
+        final java.time.LocalDate day = java.time.LocalDate.ofEpochDay(30); // 30 % 3 = 0
+        assertEquals("PHR-0", logic.ofTheDay(PhraseKind.IDIOM, day).getId());
+        assertEquals("PHR-0", logic.ofTheDay(PhraseKind.IDIOM, day).getId());
+        assertEquals("PHR-1", logic.ofTheDay(PhraseKind.IDIOM, day.plusDays(1)).getId());
+        assertEquals("PHR-0", logic.ofTheDay(PhraseKind.IDIOM, day.plusDays(3)).getId());
+    }
+
+    @Test(expected = EntityDoesNotExist.class)
+    public void ofTheDay_noPhrases_doesNotExist() {
+        when(store.count(PhraseKind.PROVERB)).thenReturn(0L);
+        logic.ofTheDay(PhraseKind.PROVERB, java.time.LocalDate.ofEpochDay(1));
+    }
+
+    @Test
     public void wordsOf_splitsOnSpacesAndPunctuation() {
         assertEquals(Arrays.asList("ঘরের", "শত্রু", "বিভীষণ"), PhraseLogic.wordsOf("ঘরের শত্রু, বিভীষণ।"));
         assertEquals(Arrays.asList("ধরি", "মাছ", "না", "ছুঁই", "পানি"), PhraseLogic.wordsOf("ধরি মাছ না ছুঁই পানি"));

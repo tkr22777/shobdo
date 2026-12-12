@@ -137,11 +137,12 @@ PUT     /api/v1/admin/users/:userId/role                controllers.AdminControl
 
 ########################################
 # Phrase (idiom and proverb) APIs. Reads are public; create, update and delete need ADMIN.
-# search, with-word and count are above /:id so none of them is taken as an id.
+# search, with-word, count and daily are above /:id so none of them is taken as an id.
 POST    /api/v1/phrases                                 controllers.PhraseController.createPhrase()
 POST    /api/v1/phrases/search                          controllers.PhraseController.searchPhrases()
 POST    /api/v1/phrases/with-word                       controllers.PhraseController.phrasesWithWord()
 GET     /api/v1/phrases/count                           controllers.PhraseController.countPhrases(kind: String ?= null)
+GET     /api/v1/phrases/daily                           controllers.PhraseController.phraseOfTheDay(kind: String ?= null)
 GET     /api/v1/phrases/:id                             controllers.PhraseController.getPhrase(id: String)
 PUT     /api/v1/phrases/:id                             controllers.PhraseController.updatePhrase(id: String)
 DELETE  /api/v1/phrases/:id                             controllers.PhraseController.deletePhrase(id: String)

@@ -19,4 +19,6 @@ public interface PhraseStore {
     /** ACTIVE phrases that contain this exact word; kind null = both. */
     List<Phrase> withWord(String word, PhraseKind kind, int limit);
     long count(PhraseKind kind);
+    /** The ACTIVE phrase of this kind at this position in text order, or null. */
+    Phrase getAtIndex(PhraseKind kind, int index);
 }

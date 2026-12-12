@@ -478,7 +478,7 @@ export default function App() {
         <meta property="og:url" content={pageUrl} />
         <link rel="canonical" href={pageUrl} />
       </Helmet>
-      <Masthead onNavigate={handleNavigate} onShowAccount={handleSettings} />
+      <Masthead onNavigate={handleNavigate} onShowAccount={handleSettings} onOpenPhrase={handleSelectPhrase} />
       <SectionsBar active={activeSection} onSelect={handleSection} />
       <SearchBar
         value={searchQuery}

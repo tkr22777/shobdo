@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import AuthSlot from './AuthSlot';
 import WotdStrip from './WotdStrip';
 
-export default function Masthead({ onNavigate, onShowAccount }) {
+export default function Masthead({ onNavigate, onShowAccount, onOpenPhrase }) {
   const [dateStr, setDateStr] = useState('');
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function Masthead({ onNavigate, onShowAccount }) {
         </div>
         <div className="mast-rule mast-rule--thin"></div>
         <div className="mast-rule mast-rule--thick"></div>
-        <WotdStrip onNavigate={onNavigate} />
+        <WotdStrip onNavigate={onNavigate} onOpenPhrase={onOpenPhrase} />
       </div>
     </header>
   );
