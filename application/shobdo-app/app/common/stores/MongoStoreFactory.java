@@ -46,6 +46,10 @@ public class MongoStoreFactory {
     private static MongoCollection<Document> wordTestsCollection;
     private static MongoCollection<Document> wordTestAttemptsCollection;
 
+    /* Idioms and proverbs; schema and indexes in data/mongodump/create-indexes.js */
+    private static final String COLLECTION_PHRASES = ConfigFactory.load().getString("shobdo.mongodb.database.collection.phrases");
+    private static MongoCollection<Document> phrasesCollection;
+
     private static MongoCollection<Document> wordCollection;
     private static MongoCollection<Document> userRequestsCollection;
     private static MongoCollection<Document> usersCollection;
@@ -141,6 +145,13 @@ public class MongoStoreFactory {
             wordTestsCollection = getDatabase().getCollection(COLLECTION_WORD_TESTS);
         }
         return wordTestsCollection;
+    }
+
+    public static synchronized MongoCollection<Document> getPhrasesCollection() {
+        if (phrasesCollection == null) {
+            phrasesCollection = getDatabase().getCollection(COLLECTION_PHRASES);
+        }
+        return phrasesCollection;
     }
 
     public static synchronized MongoCollection<Document> getWordTestAttemptsCollection() {

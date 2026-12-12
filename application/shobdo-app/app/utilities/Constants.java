@@ -22,6 +22,11 @@ public final class Constants {
     /** Words one user can have liked at the same time. */
     public static final int MAX_LIKES_PER_USER = 200;
 
+    /** Idioms and proverbs: phrases a search or a word's list returns, and candidates read before ranking. */
+    public static final int PHRASE_SEARCH_LIMIT = 40;
+    public static final int PHRASE_CANDIDATE_LIMIT = 400;
+    public static final String PREFIX_PHRASE_ID = "PHR";
+
     public static final String PREFIX_WORD_ID = "WD";
     public static final String PREFIX_MEANING_ID = "MNG";
     public static final String PREFIX_REQUEST_ID = "REQ";
