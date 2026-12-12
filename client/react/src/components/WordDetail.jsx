@@ -2,7 +2,9 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { useLikes } from '../context/LikeContext';
 import LikeButton from './LikeButton';
 import { readableUrl } from '../lib/shareUrl';
-import ComingSoonPage from './ComingSoonPage';
+import PhraseDetail from './PhraseDetail';
+import PhraseIntro from './PhraseIntro';
+import WordPhrases from './WordPhrases';
 import LikedWordsPage from './LikedWordsPage';
 import SettingsPage from './SettingsPage';
 
@@ -55,7 +57,7 @@ function EmptyState() {
   );
 }
 
-export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onShowLiked, onShowDictionary }) {
+export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onShowLiked, phrase, onOpenPhrase, onTryPhrase }) {
   const { fetchLikeCount } = useLikes();
   const [shareCopied, setShareCopied] = useState(false);
   const articleRef = useRef(null);
@@ -70,12 +72,12 @@ export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onS
     }
   }, [data?.id]);
 
-  // A page that opens (settings, liked words) starts at its top
+  // A page that opens (settings, liked words, a phrase) starts at its top
   useEffect(() => {
     if (articleRef.current) {
       articleRef.current.scrollTop = 0;
     }
-  }, [viewMode]);
+  }, [viewMode, phrase?.id]);
 
   const handleShare = () => {
     if (!data?.spelling) return;
@@ -92,7 +94,9 @@ export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onS
   } else if (viewMode === 'liked') {
     content = <LikedWordsPage onOpenWord={onOpenWord} />;
   } else if (viewMode === 'idioms' || viewMode === 'proverbs') {
-    content = <ComingSoonPage section={viewMode} onBack={onShowDictionary} />;
+    content = phrase
+      ? <PhraseDetail phrase={phrase} onWordClick={onTagClick} />
+      : <PhraseIntro section={viewMode} onTry={onTryPhrase} />;
   } else if (!data) {
     content = <EmptyState />;
   } else {
@@ -174,6 +178,7 @@ export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onS
             );
           })}
         </div>
+        <WordPhrases spelling={data.spelling} onOpenPhrase={onOpenPhrase} />
         {uniqueSynonyms.length > 0 && (
           <div className="article-footer">
             <div className="footer-label">সম্পর্কিত শব্দ</div>

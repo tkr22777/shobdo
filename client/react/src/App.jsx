@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { searchWords, getWordDetail } from './api';
+import { searchWords, getWordDetail, searchPhrases, getPhrase } from './api';
 import { RidmikParser } from './lib/ridmik';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { usePhoneticData } from './hooks/usePhoneticData';
@@ -10,6 +10,8 @@ import Masthead from './components/Masthead';
 import SectionsBar from './components/SectionsBar';
 import SearchBar from './components/SearchBar';
 import WordList from './components/WordList';
+import PhraseList from './components/PhraseList';
+import { PHRASE_SECTIONS, isPhraseSection, sectionOfKind } from './lib/phrases';
 import WordDetail from './components/WordDetail';
 import AdminPanel from './components/AdminPanel';
 import ContributePanel from './components/ContributePanel';
@@ -66,6 +68,10 @@ export default function App() {
   const [searchFailed, setSearchFailed] = useState(false); // the last search got no answer from the server
   const [selectedSpelling, setSelectedSpelling] = useState(null);
   const [wordDetail, setWordDetail] = useState(null);
+  // Idioms and proverbs sections: their own list and the phrase that is open
+  const [phraseResults, setPhraseResults] = useState(null);
+  const [phraseFailed, setPhraseFailed] = useState(false);
+  const [selectedPhrase, setSelectedPhrase] = useState(null);
   const [viewMode, setViewMode] = useState('empty'); // 'empty' | 'word' | 'settings' | 'liked' | 'idioms' | 'proverbs' | 'admin' | 'contribute' | 'review'
   const [panelWidth, setPanelWidth] = useState(260);
   const [theme, setTheme] = useLocalStorage('theme', 'green');
@@ -78,6 +84,10 @@ export default function App() {
   const phonetic = usePhoneticData();
   const phoneticRef = useRef(null);
   phoneticRef.current = phonetic;
+  // What a search looks for: the kind of phrase in the idioms/proverbs sections, else words (null).
+  // Set on render and, where a handler changes section and searches at once, before that search.
+  const phraseKindRef = useRef(null);
+  phraseKindRef.current = isPhraseSection(viewMode) ? PHRASE_SECTIONS[viewMode].kind : null;
 
   // Apply theme to <html>
   useEffect(() => {
@@ -92,24 +102,35 @@ export default function App() {
     setTheme(id);
   }, [setTheme]);
 
+  // Runs a Bengali search in the current section: words, or idioms / proverbs
+  const runSearch = useCallback(async (bengaliString) => {
+    const kind = phraseKindRef.current;
+    try {
+      if (kind) {
+        setPhraseResults((await searchPhrases(bengaliString, kind)) || []);
+        setPhraseFailed(false);
+      } else {
+        setSearchResults((await searchWords(bengaliString)) || []);
+        setSearchFailed(false);
+      }
+    } catch {
+      if (kind) { setPhraseResults([]); setPhraseFailed(true); }
+      else { setSearchResults([]); setSearchFailed(true); }
+    }
+  }, []);
+
   // Search directly with a Bengali string — used by candidate selection
   const performSearchDirect = useCallback(async (bengaliString) => {
     setCandidates([]);
     setTransliterated('অনুসন্ধানকৃত শব্দ: ' + bengaliString);
-    try {
-      const results = await searchWords(bengaliString);
-      setSearchResults(results || []);
-      setSearchFailed(false);
-    } catch {
-      setSearchResults([]);
-      setSearchFailed(true);
-    }
-  }, []);
+    await runSearch(bengaliString);
+  }, [runSearch]);
 
   // Core search logic — separated from debouncing
   const performSearch = useCallback(async (query) => {
     if (!query || !query.trim()) {
       setSearchResults(null);
+      setPhraseResults(null);
       setTransliterated('');
       setCandidates([]);
       return;
@@ -122,16 +143,9 @@ export default function App() {
 
     // Only hit the API if the resolved string is Bengali (no remaining English)
     if (!/[a-z]/i.test(searchString)) {
-      try {
-        const results = await searchWords(searchString);
-        setSearchResults(results || []);
-        setSearchFailed(false);
-      } catch {
-        setSearchResults([]);
-        setSearchFailed(true);
-      }
+      await runSearch(searchString);
     }
-  }, []);
+  }, [runSearch]);
 
   const debouncedSearch = useCallback(debounce(performSearch, 120), [performSearch]);
 
@@ -189,6 +203,7 @@ export default function App() {
     setSearchQuery(val);
     if (!val.trim()) {
       setSearchResults(null);
+      setPhraseResults(null);
       setTransliterated('');
       setCandidates([]);
       return;
@@ -209,6 +224,7 @@ export default function App() {
   const handleSurprise = useCallback((wordData) => {
     const spelling = wordData?.spelling;
     if (!spelling) return;
+    phraseKindRef.current = null;
     setSearchQuery(spelling);
     setSelectedSpelling(spelling);
     setViewMode('word');
@@ -222,6 +238,7 @@ export default function App() {
 
   // Used by WotdStrip WOTD click, WotdStrip Surprise Me
   const handleNavigate = useCallback((spelling) => {
+    phraseKindRef.current = null;
     setSearchQuery(spelling);
     setSelectedSpelling(spelling);
     setViewMode('word');
@@ -234,6 +251,7 @@ export default function App() {
   // Clicking highlighted words or synonym tags in the detail view
   const handleTagClick = useCallback((word) => {
     if (!word) return;
+    phraseKindRef.current = null;
     setSearchQuery(word);
     setSelectedSpelling(word);
     setViewMode('word');
@@ -272,15 +290,45 @@ export default function App() {
     showPage('liked');
   }, [showPage]);
 
-  // The sections bar: the dictionary, the idioms and proverbs pages (coming soon) and liked words
+  // The sections bar: the dictionary, idioms, proverbs and liked words. The search text carries over
+  // between the dictionary and the phrase sections and is searched again there.
   const handleSection = useCallback((id) => {
+    setSelectedPhrase(null);
     if (id === 'dictionary') {
       if (viewMode !== 'word') showPage('empty');
+      phraseKindRef.current = null;
+      if (searchQuery.trim()) performSearch(searchQuery);
       searchInputRef.current?.focus();
     } else {
       showPage(id);
+      if (isPhraseSection(id)) {
+        phraseKindRef.current = PHRASE_SECTIONS[id].kind;
+        setPhraseResults(null);
+        if (searchQuery.trim()) performSearch(searchQuery);
+        searchInputRef.current?.focus();
+      }
     }
-  }, [viewMode, showPage]);
+  }, [viewMode, showPage, searchQuery, performSearch]);
+
+  // A phrase from the list or a word's page opens in its own section
+  const handleSelectPhrase = useCallback((summary) => {
+    setCandidates([]);
+    const section = sectionOfKind(summary.kind);
+    if (viewMode !== section) {
+      showPage(section);
+      phraseKindRef.current = summary.kind;
+      if (searchQuery.trim()) performSearch(searchQuery);
+    }
+    setSelectedPhrase({ ...summary, meanings: summary.meaning ? [{ text: summary.meaning }] : [] });
+    getPhrase(summary.id).then(setSelectedPhrase).catch(() => {});
+    revealArticle();
+  }, [viewMode, showPage, searchQuery, performSearch]);
+
+  // An example on the idioms/proverbs page: put it in the search box and search
+  const handleTryPhrase = useCallback((text) => {
+    setSearchQuery(text);
+    performSearch(text);
+  }, [performSearch]);
   const activeSection = viewMode === 'empty' || viewMode === 'word' ? 'dictionary'
     : ['idioms', 'proverbs', 'liked'].includes(viewMode) ? viewMode : null;
 
@@ -415,8 +463,8 @@ export default function App() {
     ? `${wordDetail.spelling} - অর্থ ও সংজ্ঞা | শব্দ`
     : viewMode === 'liked'
       ? 'পছন্দের শব্দ | শব্দ'
-      : viewMode === 'idioms' || viewMode === 'proverbs'
-        ? `${viewMode === 'idioms' ? 'বাগধারা' : 'প্রবাদ'} | শব্দ`
+      : isPhraseSection(viewMode)
+        ? `${selectedPhrase ? selectedPhrase.text + ' — ' : ''}${PHRASE_SECTIONS[viewMode].name} | শব্দ`
         : 'শব্দ - বাংলা শব্দকোষ এবং অভিধান | Shobdo - Bengali Dictionary';
   const pageDesc = isWordView
     ? `${wordDetail.spelling} এর অর্থ: ${firstMeaningText}`.slice(0, 160)
@@ -454,15 +502,25 @@ export default function App() {
           ref={panelRef}
           style={{ width: panelWidth }}
         >
-          <div className="list-header">শব্দ তালিকা</div>
-          <nav aria-label="শব্দের তালিকা">
-            <WordList
-              results={searchResults}
-              failed={searchFailed}
-              query={searchQuery}
-              selectedSpelling={selectedSpelling}
-              onSelect={handleWordSelect}
-            />
+          <div className="list-header">{isPhraseSection(viewMode) ? PHRASE_SECTIONS[viewMode].list : 'শব্দ তালিকা'}</div>
+          <nav aria-label={isPhraseSection(viewMode) ? PHRASE_SECTIONS[viewMode].list : 'শব্দের তালিকা'}>
+            {isPhraseSection(viewMode) ? (
+              <PhraseList
+                results={phraseResults}
+                failed={phraseFailed}
+                query={searchQuery}
+                selectedId={selectedPhrase?.id}
+                onSelect={handleSelectPhrase}
+              />
+            ) : (
+              <WordList
+                results={searchResults}
+                failed={searchFailed}
+                query={searchQuery}
+                selectedSpelling={selectedSpelling}
+                onSelect={handleWordSelect}
+              />
+            )}
           </nav>
           <div className="panel-resize-handle" ref={handleRef} title="Drag to resize"></div>
         </aside>
@@ -479,7 +537,9 @@ export default function App() {
             onTagClick={handleTagClick}
             onOpenWord={handleOpenLikedWord}
             onShowLiked={handleLiked}
-            onShowDictionary={() => handleSection('dictionary')}
+            phrase={selectedPhrase}
+            onOpenPhrase={handleSelectPhrase}
+            onTryPhrase={handleTryPhrase}
           />
         )}
       </main>
