@@ -324,11 +324,6 @@ export default function App() {
     revealArticle();
   }, [viewMode, showPage, searchQuery, performSearch]);
 
-  // An example on the idioms/proverbs page: put it in the search box and search
-  const handleTryPhrase = useCallback((text) => {
-    setSearchQuery(text);
-    performSearch(text);
-  }, [performSearch]);
   const activeSection = viewMode === 'empty' || viewMode === 'word' ? 'dictionary'
     : ['idioms', 'proverbs', 'liked'].includes(viewMode) ? viewMode : null;
 
@@ -539,7 +534,6 @@ export default function App() {
             onShowLiked={handleLiked}
             phrase={selectedPhrase}
             onOpenPhrase={handleSelectPhrase}
-            onTryPhrase={handleTryPhrase}
           />
         )}
       </main>
