@@ -48,12 +48,6 @@ export async function getPhrase(id) {
   return res.json();
 }
 
-export async function countPhrases(kind) {
-  const res = await fetch('/api/v1/phrases/count?kind=' + encodeURIComponent(kind));
-  if (!res.ok) throw new Error('Phrase count failed');
-  return (await res.json()).count || 0;
-}
-
 export async function getWordOfDay() {
   const res = await fetch('/api/v1/words/daily');
   if (!res.ok) throw new Error('Word of the day failed');

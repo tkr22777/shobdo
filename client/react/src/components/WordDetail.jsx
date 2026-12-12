@@ -3,7 +3,6 @@ import { useLikes } from '../context/LikeContext';
 import LikeButton from './LikeButton';
 import { readableUrl } from '../lib/shareUrl';
 import PhraseDetail from './PhraseDetail';
-import PhraseIntro from './PhraseIntro';
 import WordPhrases from './WordPhrases';
 import LikedWordsPage from './LikedWordsPage';
 import SettingsPage from './SettingsPage';
@@ -46,18 +45,18 @@ const CheckSVG = () => (
   </svg>
 );
 
-function EmptyState() {
+function EmptyState({ label = 'একটি শব্দ খুঁজুন', hint = 'Type a word to begin' }) {
   return (
     <div className="empty-state">
       <div className="empty-ornament">শ</div>
-      <p>একটি শব্দ খুঁজুন<br />
-        <span style={{ opacity: 0.6, fontSize: '0.85em' }}>Type a word to begin</span>
+      <p>{label}<br />
+        <span style={{ opacity: 0.6, fontSize: '0.85em' }}>{hint}</span>
       </p>
     </div>
   );
 }
 
-export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onShowLiked, phrase, onOpenPhrase, onTryPhrase }) {
+export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onShowLiked, phrase, onOpenPhrase }) {
   const { fetchLikeCount } = useLikes();
   const [shareCopied, setShareCopied] = useState(false);
   const articleRef = useRef(null);
@@ -96,7 +95,9 @@ export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onS
   } else if (viewMode === 'idioms' || viewMode === 'proverbs') {
     content = phrase
       ? <PhraseDetail phrase={phrase} onWordClick={onTagClick} />
-      : <PhraseIntro section={viewMode} onTry={onTryPhrase} />;
+      : viewMode === 'idioms'
+        ? <EmptyState label="একটি বাগধারা খুঁজুন" hint="Type an idiom to begin" />
+        : <EmptyState label="একটি প্রবাদ খুঁজুন" hint="Type a proverb to begin" />;
   } else if (!data) {
     content = <EmptyState />;
   } else {
