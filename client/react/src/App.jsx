@@ -11,6 +11,7 @@ import SectionsBar from './components/SectionsBar';
 import SearchBar from './components/SearchBar';
 import WordList from './components/WordList';
 import PhraseList from './components/PhraseList';
+import BetaTag from './components/BetaTag';
 import { PHRASE_SECTIONS, isPhraseSection, sectionOfKind } from './lib/phrases';
 import WordDetail from './components/WordDetail';
 import AdminPanel from './components/AdminPanel';
@@ -497,7 +498,7 @@ export default function App() {
           ref={panelRef}
           style={{ width: panelWidth }}
         >
-          <div className="list-header">{isPhraseSection(viewMode) ? PHRASE_SECTIONS[viewMode].list : 'শব্দ তালিকা'}</div>
+          <div className="list-header">{isPhraseSection(viewMode) ? <>{PHRASE_SECTIONS[viewMode].list} <BetaTag /></> : 'শব্দ তালিকা'}</div>
           <nav aria-label={isPhraseSection(viewMode) ? PHRASE_SECTIONS[viewMode].list : 'শব্দের তালিকা'}>
             {isPhraseSection(viewMode) ? (
               <PhraseList

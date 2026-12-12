@@ -96,8 +96,8 @@ export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onS
     content = phrase
       ? <PhraseDetail phrase={phrase} onWordClick={onTagClick} />
       : viewMode === 'idioms'
-        ? <EmptyState label="একটি বাগধারা খুঁজুন" hint="Type an idiom to begin" />
-        : <EmptyState label="একটি প্রবাদ খুঁজুন" hint="Type a proverb to begin" />;
+        ? <EmptyState label="একটি বাগধারা খুঁজুন" hint="BETA · Type an idiom to begin" />
+        : <EmptyState label="একটি প্রবাদ খুঁজুন" hint="BETA · Type a proverb to begin" />;
   } else if (!data) {
     content = <EmptyState />;
   } else {

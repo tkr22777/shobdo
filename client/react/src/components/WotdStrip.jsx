@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getWordOfDay, getIdiomOfDay } from '../api';
+import BetaTag from './BetaTag';
 
 function todayKey(prefix = 'wotd') {
   const d = new Date();
@@ -59,7 +60,7 @@ export default function WotdStrip({ onNavigate, onOpenPhrase }) {
       <span className="wotd-def">{wotd ? firstMeaningText(wotd) : ''}</span>
       {idiom && (
         <span className="wotd-idiom">
-          <span className="wotd-label">আজকের বাগধারা</span>
+          <span className="wotd-label">আজকের বাগধারা <BetaTag /></span>
           <span className="wotd-sep">&middot;</span>
           <button type="button" className="wotd-word wotd-idiom-text" onClick={handleIdiomClick}>{idiom.text}</button>
           <span className="wotd-sep">&middot;</span>

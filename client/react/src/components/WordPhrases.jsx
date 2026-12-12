@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { phrasesWithWord } from '../api';
 import { kindName } from '../lib/phrases';
+import BetaTag from './BetaTag';
 
 const SHOWN = 5;
 const toBengali = (n) => n.toLocaleString('bn-BD');
@@ -22,7 +23,7 @@ export default function WordPhrases({ spelling, onOpenPhrase }) {
   const shown = all ? phrases : phrases.slice(0, SHOWN);
   return (
     <section className="phrase-block" aria-label={`‘${spelling}’ দিয়ে বাগধারা ও প্রবাদ`}>
-      <div className="footer-label">‘{spelling}’ দিয়ে বাগধারা ও প্রবাদ</div>
+      <div className="footer-label">‘{spelling}’ দিয়ে বাগধারা ও প্রবাদ <BetaTag /></div>
       {shown.map(p => (
         <button key={p.id} type="button" className="phrase-row" onClick={() => onOpenPhrase(p)}>
           <span className="phrase-row-text">{p.text}</span>

@@ -391,6 +391,32 @@ ul { list-style: none; }
   border-radius: 6px;
 }
 
+/* ---- BETA tag (idioms and proverbs are not reviewed yet) ---- */
+.beta-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-family: 'Source Serif 4', serif;
+  font-size: 0.5rem;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  vertical-align: 0.25em;
+  opacity: 0.75;
+}
+
+.phrase-beta-note {
+  margin-top: 20px;
+  font-family: 'Noto Serif Bengali', serif;
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+
+.phrase-beta-note .beta-tag { margin: 0 4px 0 0; }
+
 /* ---- Idioms and proverbs ---- */
 .phrase-card { padding: 0; }
 
