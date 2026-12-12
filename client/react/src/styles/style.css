@@ -311,6 +311,101 @@ ul { list-style: none; }
   max-width: 60vw;
 }
 
+/* ---- Sections bar (under the word-of-the-day strip): Bangla name over a small English one ---- */
+.sections-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.sections-inner {
+  display: flex;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 16px;
+}
+
+.sections-inner::-webkit-scrollbar { display: none; }
+
+.section-item {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 6px 24px 8px;
+  border: none;
+  background: none;
+  line-height: 1.4;
+  color: var(--text-soft);
+  white-space: nowrap;
+  font-family: 'Noto Serif Bengali', serif;
+  font-size: 0.72rem; /* same as the masthead's side text */
+  transition: color 0.15s ease;
+}
+
+.section-item + .section-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 30%;
+  bottom: 30%;
+  width: 1px;
+  background: var(--border);
+}
+
+.section-en {
+  font-family: 'Source Serif 4', serif;
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 0.15s ease;
+}
+
+.section-item:hover,
+.section-item:hover .section-en { color: var(--accent); }
+
+.section-item[aria-current] { color: var(--text); font-weight: 700; }
+.section-item[aria-current] .section-en { color: var(--accent); }
+
+.section-item[aria-current]::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.section-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 6px;
+}
+
+/* ---- Coming-soon page (idioms, proverbs) ---- */
+.coming-soon-back {
+  margin-top: 8px;
+  padding: 10px 20px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: 'Noto Serif Bengali', serif;
+  font-size: 0.95rem;
+}
+
+.coming-soon-back:hover { border-color: var(--accent); color: var(--accent-dark); }
+
 /* ============================================================
    SEARCH SECTION
 ============================================================ */
@@ -1050,6 +1145,7 @@ ul { list-style: none; }
   .mast-title { font-size: 2rem; letter-spacing: 0.12em; }
   .mast-rule--thick { margin: 10px 0 2px; }
   .search-section { padding: 10px 16px 6px; }
+  .section-item { padding: 6px 16px 8px; }
   .article { max-width: 100%; }
   .pull-quote { font-size: 0.95rem; }
 }
@@ -1121,7 +1217,6 @@ ul { list-style: none; }
 
 .auth-link:hover { color: var(--accent); }
 .auth-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
-.auth-link--liked { color: var(--accent-dark); font-weight: 600; }
 
 .sign-in-btn {
   font-size: .75rem;

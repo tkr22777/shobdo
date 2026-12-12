@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import GoogleSignIn from './GoogleSignIn';
-import HeartIcon from './HeartIcon';
 
 const UserIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
@@ -19,7 +18,7 @@ export function initialsOf(user) {
 }
 
 // The account corner of the masthead. On phones only the avatar or the sign-in icon is shown.
-export default function AuthSlot({ onShowLiked, onShowAccount }) {
+export default function AuthSlot({ onShowAccount }) {
   const { user, loading, signOut, clearSignInError } = useAuth();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
@@ -79,10 +78,6 @@ export default function AuthSlot({ onShowLiked, onShowAccount }) {
           {showBadge && <span className="role-badge">{user.role}</span>}
         </div>
         <div className="auth-links">
-          <button type="button" className="auth-link auth-link--liked" onClick={onShowLiked}>
-            <HeartIcon filled inline /> পছন্দের শব্দ
-          </button>
-          <span aria-hidden="true">·</span>
           <button type="button" className="auth-link" onClick={signOut}>সাইন আউট</button>
         </div>
       </>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import AuthSlot from './AuthSlot';
 import WotdStrip from './WotdStrip';
 
-export default function Masthead({ onNavigate, onShowLiked, onShowAccount }) {
+export default function Masthead({ onNavigate, onShowAccount }) {
   const [dateStr, setDateStr] = useState('');
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export default function Masthead({ onNavigate, onShowLiked, onShowAccount }) {
             <div className="mast-subtitle">বাংলা শব্দকোষ · Bengali Dictionary</div>
           </div>
           <div className="mast-right">
-            <AuthSlot onShowLiked={onShowLiked} onShowAccount={onShowAccount} />
+            <AuthSlot onShowAccount={onShowAccount} />
             <div className="mast-meta">{dateStr && <>{dateStr} · </>}বাংলা</div>
           </div>
         </div>

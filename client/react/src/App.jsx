@@ -7,6 +7,7 @@ import { usePhoneticData } from './hooks/usePhoneticData';
 import { planSearch } from './lib/phonetic/searchPlan';
 import { useAuth } from './context/AuthContext';
 import Masthead from './components/Masthead';
+import SectionsBar from './components/SectionsBar';
 import SearchBar from './components/SearchBar';
 import WordList from './components/WordList';
 import WordDetail from './components/WordDetail';
@@ -65,7 +66,7 @@ export default function App() {
   const [searchFailed, setSearchFailed] = useState(false); // the last search got no answer from the server
   const [selectedSpelling, setSelectedSpelling] = useState(null);
   const [wordDetail, setWordDetail] = useState(null);
-  const [viewMode, setViewMode] = useState('empty'); // 'empty' | 'word' | 'settings' | 'liked' | 'admin' | 'contribute' | 'review'
+  const [viewMode, setViewMode] = useState('empty'); // 'empty' | 'word' | 'settings' | 'liked' | 'idioms' | 'proverbs' | 'admin' | 'contribute' | 'review'
   const [panelWidth, setPanelWidth] = useState(260);
   const [theme, setTheme] = useLocalStorage('theme', 'green');
 
@@ -271,6 +272,18 @@ export default function App() {
     showPage('liked');
   }, [showPage]);
 
+  // The sections bar: the dictionary, the idioms and proverbs pages (coming soon) and liked words
+  const handleSection = useCallback((id) => {
+    if (id === 'dictionary') {
+      if (viewMode !== 'word') showPage('empty');
+      searchInputRef.current?.focus();
+    } else {
+      showPage(id);
+    }
+  }, [viewMode, showPage]);
+  const activeSection = viewMode === 'empty' || viewMode === 'word' ? 'dictionary'
+    : ['idioms', 'proverbs', 'liked'].includes(viewMode) ? viewMode : null;
+
   // A word opened from the liked-words page
   const handleOpenLikedWord = useCallback((spelling) => {
     handleNavigate(spelling);
@@ -402,7 +415,9 @@ export default function App() {
     ? `${wordDetail.spelling} - অর্থ ও সংজ্ঞা | শব্দ`
     : viewMode === 'liked'
       ? 'পছন্দের শব্দ | শব্দ'
-      : 'শব্দ - বাংলা শব্দকোষ এবং অভিধান | Shobdo - Bengali Dictionary';
+      : viewMode === 'idioms' || viewMode === 'proverbs'
+        ? `${viewMode === 'idioms' ? 'বাগধারা' : 'প্রবাদ'} | শব্দ`
+        : 'শব্দ - বাংলা শব্দকোষ এবং অভিধান | Shobdo - Bengali Dictionary';
   const pageDesc = isWordView
     ? `${wordDetail.spelling} এর অর্থ: ${firstMeaningText}`.slice(0, 160)
     : 'শব্দ - সহজ ও দ্রুত বাংলা শব্দকোষ অনলাইন অভিধান। বাংলা শব্দ খুঁজুন, অর্থ জানুন এবং ব্যবহার শিখুন।';
@@ -420,7 +435,8 @@ export default function App() {
         <meta property="og:url" content={pageUrl} />
         <link rel="canonical" href={pageUrl} />
       </Helmet>
-      <Masthead onNavigate={handleNavigate} onShowLiked={handleLiked} onShowAccount={handleSettings} />
+      <Masthead onNavigate={handleNavigate} onShowAccount={handleSettings} />
+      <SectionsBar active={activeSection} onSelect={handleSection} />
       <SearchBar
         value={searchQuery}
         transliterated={transliterated}
@@ -463,6 +479,7 @@ export default function App() {
             onTagClick={handleTagClick}
             onOpenWord={handleOpenLikedWord}
             onShowLiked={handleLiked}
+            onShowDictionary={() => handleSection('dictionary')}
           />
         )}
       </main>
@@ -487,8 +504,6 @@ export default function App() {
           </div>
           <div className="footer-links">
             <a href="#" onClick={handleSettings}>সেটিংস</a>
-            <span>·</span>
-            <a href="#" onClick={handleLiked}>পছন্দের শব্দ</a>
             {user && (
               <>
                 <span>·</span>
