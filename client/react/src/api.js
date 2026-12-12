@@ -17,6 +17,43 @@ export async function getWordDetail(spelling) {
   return res.json();
 }
 
+// ---- Idioms and proverbs (phrases). kind: 'IDIOM' | 'PROVERB' | undefined for both ----
+
+// [{id, text, kind, meaning}] whose text, or one of whose words, starts with the query; best first
+export async function searchPhrases(query, kind) {
+  const res = await fetch('/api/v1/phrases/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, kind }),
+  });
+  if (!res.ok) throw new Error('Phrase search failed');
+  return res.json();
+}
+
+// The same list for the phrases that contain this word
+export async function phrasesWithWord(word) {
+  const res = await fetch('/api/v1/phrases/with-word', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ word }),
+  });
+  if (!res.ok) throw new Error('Phrases with word failed');
+  return res.json();
+}
+
+// The whole phrase: meanings, literalMeaning, examples, variants, words, sources
+export async function getPhrase(id) {
+  const res = await fetch('/api/v1/phrases/' + encodeURIComponent(id));
+  if (!res.ok) throw new Error('Phrase failed');
+  return res.json();
+}
+
+export async function countPhrases(kind) {
+  const res = await fetch('/api/v1/phrases/count?kind=' + encodeURIComponent(kind));
+  if (!res.ok) throw new Error('Phrase count failed');
+  return (await res.json()).count || 0;
+}
+
 export async function getWordOfDay() {
   const res = await fetch('/api/v1/words/daily');
   if (!res.ok) throw new Error('Word of the day failed');
