@@ -92,6 +92,13 @@ public class PhraseStoreMongoImpl implements PhraseStore {
         return phrases.countDocuments(activeOfKind(kind));
     }
 
+    @Override
+    public Phrase getAtIndex(final PhraseKind kind, final int index) {
+        // text order: stable from day to day, and served by the status_kind_text index
+        final Document doc = phrases.find(activeOfKind(kind)).sort(new Document(KEY_TEXT, 1)).skip(index).limit(1).first();
+        return doc == null ? null : Phrase.fromBsonDoc(doc);
+    }
+
     private static BasicDBObject activeOfKind(final PhraseKind kind) {
         final BasicDBObject query = Phrase.getActiveObjectQuery();
         if (kind != null) {

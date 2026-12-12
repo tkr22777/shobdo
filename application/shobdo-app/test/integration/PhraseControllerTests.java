@@ -128,6 +128,22 @@ public class PhraseControllerTests extends WithApplication {
     }
 
     @Test
+    public void daily_isAnIdiomByDefault_andTheSameOnEachCall() {
+        Helpers.running(Helpers.fakeApplication(), () -> {
+            createAsAdmin("পরীক্ষার দিনের বাগধারা", "IDIOM");
+            createAsAdmin("পরীক্ষার দিনের প্রবাদ", "PROVERB");
+            final Result first = Helpers.route(Helpers.fakeRequest(GET, PHRASES + "/daily"));
+            Assert.assertEquals(Helpers.OK, first.status());
+            Assert.assertEquals("IDIOM", json(first).get("kind").asText());
+            Assert.assertTrue(json(first).get("meanings").size() > 0);
+            final Result again = Helpers.route(Helpers.fakeRequest(GET, PHRASES + "/daily?kind=IDIOM"));
+            Assert.assertEquals(json(first).get("id"), json(again).get("id"));
+            final Result proverb = Helpers.route(Helpers.fakeRequest(GET, PHRASES + "/daily?kind=PROVERB"));
+            Assert.assertEquals("PROVERB", json(proverb).get("kind").asText());
+        });
+    }
+
+    @Test
     public void count_byKind() {
         Helpers.running(Helpers.fakeApplication(), () -> {
             final long idiomsBefore = json(Helpers.route(Helpers.fakeRequest(GET, PHRASES + "/count?kind=IDIOM"))).get("count").asLong();

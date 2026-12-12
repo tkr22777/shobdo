@@ -106,6 +106,20 @@ public class PhraseLogic {
             .collect(Collectors.toList());
     }
 
+    /** The phrase of the day: the same for everyone on a UTC date, a different one each day. */
+    public Phrase ofTheDay(final PhraseKind kind, final java.time.LocalDate dateUtc) {
+        final long total = store.count(kind);
+        if (total == 0) {
+            throw new EntityDoesNotExist("No phrases of kind " + kind);
+        }
+        final int index = (int) (dateUtc.toEpochDay() % total);
+        final Phrase phrase = store.getAtIndex(kind, index);
+        if (phrase == null) {
+            throw new EntityDoesNotExist("No phrase at index " + index);
+        }
+        return phrase;
+    }
+
     public long count(final PhraseKind kind) {
         return store.count(kind);
     }

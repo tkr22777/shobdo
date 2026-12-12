@@ -484,6 +484,25 @@ ul { list-style: none; }
 
 button.word-tag { background: none; font-family: inherit; }
 
+/* Today's idiom: the right end of the same strip */
+.wotd-idiom {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wotd-idiom-text {
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.wotd-idiom-def { max-width: 30vw; }
+.wotd-strip:has(.wotd-idiom) > .wotd-def { max-width: 32vw; }
+
 /* ============================================================
    SEARCH SECTION
 ============================================================ */

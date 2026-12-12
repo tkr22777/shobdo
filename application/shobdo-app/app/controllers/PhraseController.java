@@ -67,6 +67,15 @@ public class PhraseController extends Controller {
         });
     }
 
+    /** ?kind=IDIOM (default) | PROVERB: the phrase of the day, the same for everyone on a UTC date. */
+    public Result phraseOfTheDay(final String kind) {
+        return TestApiResults.run("phraseOfTheDay", () -> {
+            final PhraseKind k = kindOf(kind);
+            return ok(Json.toJson(phraseLogic.ofTheDay(k == null ? PhraseKind.IDIOM : k,
+                java.time.LocalDate.now(java.time.ZoneOffset.UTC))));
+        });
+    }
+
     /** ?kind=IDIOM | PROVERB, or both when left out. */
     public Result countPhrases(final String kind) {
         return TestApiResults.run("countPhrases", () ->

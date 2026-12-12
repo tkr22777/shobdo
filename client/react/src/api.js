@@ -48,6 +48,13 @@ export async function getPhrase(id) {
   return res.json();
 }
 
+// The idiom of the day (whole phrase), the same for everyone on a UTC date
+export async function getIdiomOfDay() {
+  const res = await fetch('/api/v1/phrases/daily?kind=IDIOM');
+  if (!res.ok) throw new Error('Idiom of the day failed');
+  return res.json();
+}
+
 export async function getWordOfDay() {
   const res = await fetch('/api/v1/words/daily');
   if (!res.ok) throw new Error('Word of the day failed');
