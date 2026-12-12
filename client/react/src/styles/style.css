@@ -443,69 +443,11 @@ ul { list-style: none; }
   white-space: nowrap;
 }
 
-.phrase-block {
-  margin-top: 28px;
-  padding-top: 18px;
-  border-top: 2px solid var(--text);
-}
-
-.phrase-row {
-  display: block;
-  width: 100%;
-  padding: 10px 0;
-  border: none;
-  border-bottom: 1px solid var(--border);
-  background: none;
-  text-align: left;
-  color: var(--text);
-  font-family: 'Noto Serif Bengali', serif;
-  cursor: pointer;
-}
-
-.phrase-row-text { font-weight: 700; margin-right: 8px; }
-.phrase-row:hover .phrase-row-text { color: var(--accent-dark); }
-.phrase-row-meaning { display: block; font-size: 0.88rem; color: var(--text-soft); }
-
-.phrase-badge {
-  display: inline-block;
-  padding: 0 8px;
-  border-radius: 100px;
-  background: var(--accent-light);
-  color: var(--accent-dark);
-  font-size: 0.68rem;
-  font-weight: 600;
-  vertical-align: 2px;
-}
-
-.phrase-badge--proverb { background: var(--subtle); color: var(--text-soft); }
-
-.phrase-more {
-  margin-top: 12px;
-  padding: 8px 18px;
-  min-height: 40px;
-  border: 1px solid var(--border);
-  border-radius: 100px;
-  background: var(--surface);
-  color: var(--text);
-  font-family: 'Noto Serif Bengali', serif;
-  font-size: 0.88rem;
-  cursor: pointer;
-}
-
-.phrase-more:hover { border-color: var(--accent); color: var(--accent-dark); }
-
 .phrase-variants {
   margin-top: 4px;
   font-family: 'Noto Serif Bengali', serif;
   font-size: 0.88rem;
   color: var(--text-soft);
-}
-
-.phrase-sources {
-  margin-top: 20px;
-  font-family: 'Source Serif 4', 'Noto Serif Bengali', serif;
-  font-size: 0.72rem;
-  color: var(--muted);
 }
 
 button.word-tag { background: none; font-family: inherit; }
@@ -932,7 +874,6 @@ button.word-tag { background: none; font-family: inherit; }
   color: var(--text);
   transition: color 0.2s ease;
 }
-
 
 .pull-quote {
   border-top: 2px solid var(--text);

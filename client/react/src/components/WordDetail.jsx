@@ -3,7 +3,6 @@ import { useLikes } from '../context/LikeContext';
 import LikeButton from './LikeButton';
 import { readableUrl } from '../lib/shareUrl';
 import PhraseDetail from './PhraseDetail';
-import WordPhrases from './WordPhrases';
 import LikedWordsPage from './LikedWordsPage';
 import SettingsPage from './SettingsPage';
 
@@ -56,7 +55,7 @@ function EmptyState({ label = 'একটি শব্দ খুঁজুন', hi
   );
 }
 
-export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onShowLiked, phrase, onOpenPhrase }) {
+export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onShowLiked, phrase }) {
   const { fetchLikeCount } = useLikes();
   const [shareCopied, setShareCopied] = useState(false);
   const articleRef = useRef(null);
@@ -179,7 +178,6 @@ export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onS
             );
           })}
         </div>
-        <WordPhrases spelling={data.spelling} onOpenPhrase={onOpenPhrase} />
         {uniqueSynonyms.length > 0 && (
           <div className="article-footer">
             <div className="footer-label">সম্পর্কিত শব্দ</div>
