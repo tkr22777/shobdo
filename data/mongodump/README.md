@@ -121,8 +121,9 @@ mongosh "$ATLAS_URI/Dictionary" --quiet data/mongodump/create-indexes.js
 
 | Snapshot | Words | Date | Notes |
 |----------|-------|------|-------|
-| `Dictionary.gz` (seed, **Git LFS**) | 158,059 active (+2,185 soft-deleted) | 2026-12-06 | 2026-12-05 seed + 7,535 words found in other Bangla dictionaries; same as production |
-| `snapshots/2026-12-06_20-08-16_external-dictionary-words` | 158,059 active | 2026-12-06 | Source of current seed (not committed) |
+| `Dictionary.gz` (seed, **Git LFS**) | 158,059 active words (+2,185 soft-deleted); 7,195 phrases | 2026-12-12 | 2026-12-06 seed + the Phrases collection (4,555 idioms, 2,640 proverbs) |
+| `snapshots/2026-12-12_12-56-10_with-phrases` | 158,059 words, 7,195 phrases | 2026-12-12 | Source of current seed (not committed) |
+| `snapshots/2026-12-06_20-08-16_external-dictionary-words` | 158,059 active | 2026-12-06 | Previous seed (not committed) |
 | `snapshots/2026-12-05_10-55-41_deduped-unique-indexes` | 150,524 active | 2026-12-05 | Previous seed (not committed) |
 | `snapshots/2026-11-30_19-02-03_nfc-text-and-corrected-spellings` | 148,075 active | 2026-11-30 | Previous seed (not committed) |
 | `snapshots/2026-03-20_15-55-04_post-foreign-script-cleanup` | 107,908 | 2026-03-20 | Previous seed (not committed) |
@@ -133,6 +134,14 @@ mongosh "$ATLAS_URI/Dictionary" --quiet data/mongodump/create-indexes.js
 `Dictionary.gz` is stored with **Git LFS** (see `.gitattributes`), so each seed update adds a small pointer to git history instead of
 ~30 MB. Install it before cloning (`brew install git-lfs && git lfs install`); without it the file is a tiny text pointer and
 `mongorestore` fails. After cloning without LFS run `git lfs pull`.
+
+### What the 2026-12-12 seed adds
+
+- **Phrases** (new collection): 7,195 idioms (4,555) and proverbs (2,640) from open collections (Wiktionary, Wikiquote,
+  Wikisource and open datasets), each found in at least two of them; meanings, examples and sources kept. Not
+  human-reviewed. Built by `scripts/python_enrichment/src/phrases/` and loaded through `POST /api/v1/phrases`.
+- The dump keeps the Phrases `$jsonSchema` validator; `create-indexes.js` adds the indexes after a restore.
+- The seed holds Words, Phrases, UserRequests and Analytics.
 
 ### What the 2026-12-06 seed adds
 
