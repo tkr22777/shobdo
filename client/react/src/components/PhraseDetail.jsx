@@ -1,4 +1,5 @@
 import { kindName } from '../lib/phrases';
+import BetaTag from './BetaTag';
 
 const getBengaliDigit = (n) => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 
@@ -12,7 +13,7 @@ export default function PhraseDetail({ phrase, onWordClick }) {
 
   return (
     <div className="article">
-      <div className="article-kicker">{kindName(phrase.kind)}</div>
+      <div className="article-kicker">{kindName(phrase.kind)} <BetaTag /></div>
       <h1 className="article-headline">{phrase.text}</h1>
       {meanings[0] && <div className="article-deck">{meanings[0].text}</div>}
       <div className="article-byline">
@@ -41,8 +42,9 @@ export default function PhraseDetail({ phrase, onWordClick }) {
           </div>
         </div>
       )}
+      <p className="phrase-beta-note"><BetaTag /> বাগধারা ও প্রবাদ অংশটি পরীক্ষামূলক; অনেক এন্ট্রি এখনো যাচাই হয়নি, ভুল থাকতে পারে।</p>
       {sources.length > 0 && (
-        <p className="phrase-sources">উৎস: {sources.join(', ')} (CC BY-SA ও অন্যান্য উন্মুক্ত লাইসেন্স)। মানুষ যাচাই করেনি।</p>
+        <p className="phrase-sources">উৎস: {sources.join(', ')} (CC BY-SA ও অন্যান্য উন্মুক্ত লাইসেন্স)।</p>
       )}
     </div>
   );
