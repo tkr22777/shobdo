@@ -39,7 +39,7 @@ The core pipeline for populating the dictionary. Run from this directory with `p
 |-----------|-----|
 | Bulk reads (scan 107k words) | pymongo directly — far cheaper than 1k+ paginated API calls |
 | Individual lookups | `WordClient` |
-| All writes (create / update / delete) | `WordClient` via REST API — enforces validation and cache invalidation |
+| All writes (create / update / delete) | `WordClient` via REST API — enforces validation and cache invalidation. Writes need ADMIN: set `SHOBDO_SESSION_SECRET` to the local backend's secret and the client signs an ADMIN session (localhost only, `word_client/session.py`) |
 
 ### Pipeline stages
 

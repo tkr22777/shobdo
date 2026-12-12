@@ -26,6 +26,13 @@ import java.util.List;
 import java.util.Map;
 
 public class WordController extends Controller {
+
+    /* Creating, changing and deleting words, meanings, synonyms and antonyms (signed-in role from the session) */
+    private static final String WRITE_ROLE = "ADMIN";
+
+    private static Result writeForbidden() {
+        return forbidden(play.libs.Json.toJson(java.util.Collections.singletonMap("error", "Requires ADMIN role or above")));
+    }
     private static WordLogic wordLogic;
     private static AnalyticsStore analyticsStore;
     private static final ShobdoLogger logger = new ShobdoLogger(WordController.class);
@@ -59,6 +66,7 @@ public class WordController extends Controller {
     //CREATE
     @BodyParser.Of(BodyParser.Json.class)
     public Result createWord() {
+        if (!ControllerUtils.hasMinRole(WRITE_ROLE)) return writeForbidden();
 
         final String transactionId = ""; // request().getHeader(Headers.X_TRANSACTION_ID);
         final String requestId = ""; // request().getHeader(Headers.X_REQUEST_ID);
@@ -182,6 +190,7 @@ public class WordController extends Controller {
 
     @BodyParser.Of(BodyParser.Json.class)
     public Result updateWord(final String wordId) {
+        if (!ControllerUtils.hasMinRole(WRITE_ROLE)) return writeForbidden();
 
         final String transactionId = ""; // request().getHeader(Headers.X_TRANSACTION_ID);
         final String requestId = ""; // request().getHeader(Headers.X_REQUEST_ID);
@@ -199,6 +208,7 @@ public class WordController extends Controller {
     }
 
     public Result deleteWord(final String wordId) {
+        if (!ControllerUtils.hasMinRole(WRITE_ROLE)) return writeForbidden();
 
         final String transactionId = ""; // request().getHeader(Headers.X_TRANSACTION_ID);
         final String requestId = ""; // request().getHeader(Headers.X_REQUEST_ID);
@@ -251,6 +261,7 @@ public class WordController extends Controller {
     /* Meaning related API */
     @BodyParser.Of(BodyParser.Json.class)
     public Result createMeaning(final String wordId) {
+        if (!ControllerUtils.hasMinRole(WRITE_ROLE)) return writeForbidden();
 
         final String transactionId = ""; // request().getHeader(Headers.X_TRANSACTION_ID);
         final String requestId = ""; // request().getHeader(Headers.X_REQUEST_ID);
@@ -283,6 +294,7 @@ public class WordController extends Controller {
 
     @BodyParser.Of(BodyParser.Json.class)
     public Result updateMeaning(final String wordId, final String meaningId) {
+        if (!ControllerUtils.hasMinRole(WRITE_ROLE)) return writeForbidden();
 
         final String transactionId = ""; // request().getHeader(Headers.X_TRANSACTION_ID);
         final String requestId = ""; // request().getHeader(Headers.X_REQUEST_ID);
@@ -298,6 +310,7 @@ public class WordController extends Controller {
     }
 
     public Result deleteMeaning(final String wordId, final String meaningId) {
+        if (!ControllerUtils.hasMinRole(WRITE_ROLE)) return writeForbidden();
 
         final String transactionId = ""; // request().getHeader(Headers.X_TRANSACTION_ID);
         final String requestId = ""; // request().getHeader(Headers.X_REQUEST_ID);
@@ -328,6 +341,7 @@ public class WordController extends Controller {
     /* Antonym related API */
     @BodyParser.Of(BodyParser.Json.class)
     public Result addAntonym(final String wordId, final String meaningId) {
+        if (!ControllerUtils.hasMinRole(WRITE_ROLE)) return writeForbidden();
 
         final String transactionId = ""; // request().getHeader(Headers.X_TRANSACTION_ID);
         final String requestId = ""; // request().getHeader(Headers.X_REQUEST_ID);
@@ -354,6 +368,7 @@ public class WordController extends Controller {
 
     @BodyParser.Of(BodyParser.Json.class)
     public Result removeAntonym(final String wordId, final String meaningId) {
+        if (!ControllerUtils.hasMinRole(WRITE_ROLE)) return writeForbidden();
 
         final String transactionId = ""; // request().getHeader(Headers.X_TRANSACTION_ID);
         final String requestId = ""; // request().getHeader(Headers.X_REQUEST_ID);
@@ -378,6 +393,7 @@ public class WordController extends Controller {
     /* Synonym related API */
     @BodyParser.Of(BodyParser.Json.class)
     public Result addSynonym(final String wordId, final String meaningId) {
+        if (!ControllerUtils.hasMinRole(WRITE_ROLE)) return writeForbidden();
 
         final String transactionId = ""; // request().getHeader(Headers.X_TRANSACTION_ID);
         final String requestId = ""; // request().getHeader(Headers.X_REQUEST_ID);
@@ -404,6 +420,7 @@ public class WordController extends Controller {
 
     @BodyParser.Of(BodyParser.Json.class)
     public Result removeSynonym(final String wordId, final String meaningId) {
+        if (!ControllerUtils.hasMinRole(WRITE_ROLE)) return writeForbidden();
 
         final String transactionId = ""; // request().getHeader(Headers.X_TRANSACTION_ID);
         final String requestId = ""; // request().getHeader(Headers.X_REQUEST_ID);

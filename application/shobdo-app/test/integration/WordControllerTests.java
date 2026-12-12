@@ -8,6 +8,7 @@ import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
+import play.mvc.Http;
 import play.mvc.Result;
 import play.test.Helpers;
 import play.test.WithApplication;
@@ -28,6 +29,11 @@ import static play.test.Helpers.POST;
 import static play.test.Helpers.contentAsString;
 
 public class WordControllerTests extends WithApplication {
+
+    /** Word writes need ADMIN; the role comes from the session, as for a signed-in user. */
+    private static Http.RequestBuilder admin(final String method, final String uri) {
+        return Helpers.fakeRequest(method, uri).session("userId", "USR-word-admin").session("userRole", "ADMIN");
+    }
 
     private final ShobdoLogger log;
     private final WordLogic wordLogic;
@@ -80,7 +86,7 @@ public class WordControllerTests extends WithApplication {
             "}";
 
             JsonNode bodyJson = JsonUtil.jStringToJNode(jsonWordString);
-            Result result = Helpers.route(Helpers.fakeRequest(POST,"/api/v1/words").bodyJson(bodyJson));
+            Result result = Helpers.route(admin(POST,"/api/v1/words").bodyJson(bodyJson));
             Assert.assertEquals(Helpers.CREATED, result.status());
 
             JsonNode createdJNode = JsonUtil.jStringToJNode(contentAsString(result));
@@ -105,7 +111,7 @@ public class WordControllerTests extends WithApplication {
             "}";
 
             JsonNode bodyJson = JsonUtil.jStringToJNode(jsonWordString);
-            Result result = Helpers.route(Helpers.fakeRequest(POST,"/api/v1/words").bodyJson(bodyJson));
+            Result result = Helpers.route(admin(POST,"/api/v1/words").bodyJson(bodyJson));
             Assert.assertEquals(Helpers.BAD_REQUEST, result.status());
             Assert.assertEquals(Constants.Messages.SpellingExists(existingSpelling), contentAsString(result));
         });
@@ -122,7 +128,7 @@ public class WordControllerTests extends WithApplication {
             "}";
 
             JsonNode bodyJson = JsonUtil.jStringToJNode(jsonWordString);
-            Result result = Helpers.route(Helpers.fakeRequest(POST,"/api/v1/words").bodyJson(bodyJson));
+            Result result = Helpers.route(admin(POST,"/api/v1/words").bodyJson(bodyJson));
             Assert.assertEquals(Helpers.BAD_REQUEST, result.status());
             Assert.assertEquals(Constants.Messages.UserProvidedIdForbidden(wordId), contentAsString(result));
         });
@@ -138,7 +144,7 @@ public class WordControllerTests extends WithApplication {
             "}";
 
             JsonNode bodyJson = JsonUtil.jStringToJNode(jsonWordString);
-            Result result = Helpers.route(Helpers.fakeRequest(POST, "/api/v1/words").bodyJson(bodyJson));
+            Result result = Helpers.route(admin(POST, "/api/v1/words").bodyJson(bodyJson));
             Assert.assertEquals(Helpers.BAD_REQUEST, result.status());
             Assert.assertEquals(Constants.MESSAGES_MEANING_PROVIDED, contentAsString(result));
         });
@@ -219,8 +225,7 @@ public class WordControllerTests extends WithApplication {
             updateRequestWord.setSpelling(updateRequestWord.getSpelling() + "বিবর্তিত"); //updating the spelling
             JsonNode updateRequestWordJNode = updateRequestWord.jsonNode();
 
-            Result result = Helpers.route(Helpers.fakeRequest(
-                Helpers.PUT, String.format("/api/v1/words/%s", updateRequestWord.getId()))
+            Result result = Helpers.route(admin(Helpers.PUT, String.format("/api/v1/words/%s", updateRequestWord.getId()))
                 .bodyJson(updateRequestWordJNode));
             Assert.assertEquals(Helpers.OK, result.status());
 
@@ -245,7 +250,7 @@ public class WordControllerTests extends WithApplication {
 
             JsonNode bodyJson = JsonUtil.jStringToJNode(jsonWordString);
             Result result = Helpers.route(
-                Helpers.fakeRequest(Helpers.PUT,"/api/v1/words/" + wordId)
+                admin(Helpers.PUT,"/api/v1/words/" + wordId)
                     .bodyJson(bodyJson));
             Assert.assertEquals(Helpers.NOT_FOUND, result.status());
             Assert.assertEquals(Constants.Messages.EntityNotFound(wordId), contentAsString(result));
@@ -262,7 +267,7 @@ public class WordControllerTests extends WithApplication {
             updateRequestWord.setSpelling("");
             JsonNode updateRequestWordJNode = updateRequestWord.jsonNode();
 
-            Result result = Helpers.route(Helpers.fakeRequest(Helpers.PUT,"/api/v1/words/" + updateRequestWord.getId()).bodyJson(updateRequestWordJNode));
+            Result result = Helpers.route(admin(Helpers.PUT,"/api/v1/words/" + updateRequestWord.getId()).bodyJson(updateRequestWordJNode));
             Assert.assertEquals(Helpers.BAD_REQUEST, result.status());
             Assert.assertEquals(Constants.MESSAGES_SPELLING_NULLOREMPTY, contentAsString(result));
         });
@@ -282,7 +287,7 @@ public class WordControllerTests extends WithApplication {
             updateRequestWord.putMeaning(meaning);
             JsonNode updateRequestWordJNode = updateRequestWord.jsonNode();
 
-            Result result = Helpers.route(Helpers.fakeRequest(Helpers.PUT,"/api/v1/words/" + updateRequestWord.getId()).bodyJson(updateRequestWordJNode));
+            Result result = Helpers.route(admin(Helpers.PUT,"/api/v1/words/" + updateRequestWord.getId()).bodyJson(updateRequestWordJNode));
             Assert.assertEquals(Helpers.BAD_REQUEST, result.status());
             Assert.assertEquals(Constants.MESSAGES_MEANING_PROVIDED, contentAsString(result));
         });
@@ -297,7 +302,7 @@ public class WordControllerTests extends WithApplication {
         Assert.assertNotNull(word);
         Assert.assertNotNull(word.getId());
 
-        Result result = Helpers.route(Helpers.fakeRequest(Helpers.DELETE,"/api/v1/words/" + word.getId()));
+        Result result = Helpers.route(admin(Helpers.DELETE,"/api/v1/words/" + word.getId()));
         Assert.assertEquals(Helpers.OK, result.status());
         wordLogic.getWordById(word.getId()); //Should throw EntityDoesNotExist exception
     }
@@ -321,7 +326,7 @@ public class WordControllerTests extends WithApplication {
             "}";
 
             JsonNode bodyJson = JsonUtil.jStringToJNode(jsonMeaningString);
-            Result result = Helpers.route(Helpers.fakeRequest(POST,"/api/v1/words/" + word.getId() + "/meanings")
+            Result result = Helpers.route(admin(POST,"/api/v1/words/" + word.getId() + "/meanings")
                 .bodyJson(bodyJson));
             Assert.assertEquals(Helpers.CREATED, result.status());
             JsonNode createdJNode = JsonUtil.jStringToJNode(contentAsString(result));
@@ -349,7 +354,7 @@ public class WordControllerTests extends WithApplication {
             "}";
             JsonNode bodyJson = JsonUtil.jStringToJNode(jsonMeaningString);
 
-            Result result = Helpers.route(Helpers.fakeRequest(POST,"/api/v1/words/invalidId/meanings")
+            Result result = Helpers.route(admin(POST,"/api/v1/words/invalidId/meanings")
                 .bodyJson(bodyJson));
             Assert.assertEquals(Helpers.NOT_FOUND, result.status());
             Assert.assertEquals(Constants.Messages.EntityNotFound( "invalidId"), contentAsString(result));
@@ -371,7 +376,7 @@ public class WordControllerTests extends WithApplication {
 
             JsonNode bodyJson = JsonUtil.jStringToJNode(jsonMeaningString);
 
-            Result result = Helpers.route(Helpers.fakeRequest(POST,"/api/v1/words/someWordId/meanings")
+            Result result = Helpers.route(admin(POST,"/api/v1/words/someWordId/meanings")
                 .bodyJson(bodyJson));
             Assert.assertEquals(Helpers.BAD_REQUEST, result.status());
             Assert.assertEquals(Constants.MESSAGES_MEANING_NULLOREMPTY, contentAsString(result));
@@ -420,7 +425,7 @@ public class WordControllerTests extends WithApplication {
             JsonNode meaningRequestJNode = meaningRequest.jsonNode();
 
             String route = "/api/v1/words/" + word.getId() + "/meanings/" + meaningRequest.getId() ;
-            Result result = Helpers.route(Helpers.fakeRequest(Helpers.PUT,route).bodyJson(meaningRequestJNode));
+            Result result = Helpers.route(admin(Helpers.PUT,route).bodyJson(meaningRequestJNode));
             Assert.assertEquals(Helpers.OK, result.status());
 
             JsonNode updatedJNode = JsonUtil.jStringToJNode(contentAsString(result));
@@ -447,7 +452,7 @@ public class WordControllerTests extends WithApplication {
             JsonNode meaningRequestJNode = meaningRequest.jsonNode();
 
             String route = "/api/v1/words/invalidWordId/meanings/" + meaningRequest.getId() ;
-            Result result = Helpers.route(Helpers.fakeRequest(Helpers.PUT,route).bodyJson(meaningRequestJNode));
+            Result result = Helpers.route(admin(Helpers.PUT,route).bodyJson(meaningRequestJNode));
             Assert.assertEquals(Helpers.NOT_FOUND, result.status());
             Assert.assertEquals(Constants.Messages.EntityNotFound( "invalidWordId"), contentAsString(result));
         });
@@ -467,7 +472,7 @@ public class WordControllerTests extends WithApplication {
             JsonNode meaningRequestJNode = meaningRequest.jsonNode();
 
             String route = "/api/v1/words/" + word.getId() + "/meanings/" + meaningRequest.getId() ;
-            Result result = Helpers.route(Helpers.fakeRequest(Helpers.PUT,route).bodyJson(meaningRequestJNode));
+            Result result = Helpers.route(admin(Helpers.PUT,route).bodyJson(meaningRequestJNode));
             Assert.assertEquals(Helpers.NOT_FOUND, result.status());
             Assert.assertEquals(Constants.Messages.EntityNotFound( "invalidMeaningId"), contentAsString(result));
         });
@@ -486,7 +491,7 @@ public class WordControllerTests extends WithApplication {
             JsonNode meaningRequestJNode = meaningRequest.jsonNode();
 
             String route = "/api/v1/words/" + word.getId() + "/meanings/" + meaningRequest.getId() ;
-            Result result = Helpers.route(Helpers.fakeRequest(Helpers.PUT,route).bodyJson(meaningRequestJNode));
+            Result result = Helpers.route(admin(Helpers.PUT,route).bodyJson(meaningRequestJNode));
             Assert.assertEquals(Helpers.BAD_REQUEST, result.status());
             Assert.assertEquals(Constants.MESSAGES_MEANING_NULLOREMPTY, contentAsString(result));
         });
@@ -503,7 +508,7 @@ public class WordControllerTests extends WithApplication {
         Assert.assertNotNull(meaning);
         Assert.assertNotNull(meaning.getId());
 
-        Result result = Helpers.route(Helpers.fakeRequest(Helpers.DELETE,"/api/v1/words/" + word.getId() + "/meanings/" + meaning.getId()));
+        Result result = Helpers.route(admin(Helpers.DELETE,"/api/v1/words/" + word.getId() + "/meanings/" + meaning.getId()));
         Assert.assertEquals(Helpers.OK, result.status());
         wordLogic.getMeaning(word.getId(), meaning.getId()); //Should throw EntityDoesNotExist exception
     }
@@ -518,7 +523,7 @@ public class WordControllerTests extends WithApplication {
         Assert.assertNotNull(meaning);
         Assert.assertNotNull(meaning.getId());
 
-        Result result = Helpers.route(Helpers.fakeRequest(Helpers.DELETE,"/api/v1/words/" + "invalidWordId" + "/meanings/" + meaning.getId()));
+        Result result = Helpers.route(admin(Helpers.DELETE,"/api/v1/words/" + "invalidWordId" + "/meanings/" + meaning.getId()));
         Assert.assertEquals(Helpers.NOT_FOUND, result.status());
         Assert.assertEquals(Constants.Messages.EntityNotFound( "invalidWordId"), contentAsString(result));
     }
@@ -536,7 +541,7 @@ public class WordControllerTests extends WithApplication {
             jsonObject.addProperty(Constants.KEY_ANTONYM, "বিবর্তিত");
             JsonNode body = JsonUtil.jStringToJNode(jsonObject.toString());
 
-            Result result = Helpers.route(Helpers.fakeRequest(POST,"/api/v1/words/" + word.getId() + "/meanings/" + meaning.getId() + "/antonym/add")
+            Result result = Helpers.route(admin(POST,"/api/v1/words/" + word.getId() + "/meanings/" + meaning.getId() + "/antonym/add")
                 .bodyJson(body));
             Assert.assertEquals(Helpers.CREATED, result.status());
             JsonNode resultsJson = JsonUtil.jStringToJNode(contentAsString(result));
@@ -557,7 +562,7 @@ public class WordControllerTests extends WithApplication {
             jsonObject.addProperty(Constants.KEY_SYNONYM, "বিবর্তিত");
             JsonNode body = JsonUtil.jStringToJNode(jsonObject.toString());
 
-            Result result = Helpers.route(Helpers.fakeRequest(POST,"/api/v1/words/" + word.getId() + "/meanings/" + meaning.getId() + "/synonym/add")
+            Result result = Helpers.route(admin(POST,"/api/v1/words/" + word.getId() + "/meanings/" + meaning.getId() + "/synonym/add")
                 .bodyJson(body));
             Assert.assertEquals(Helpers.CREATED, result.status());
             JsonNode resultsJson = JsonUtil.jStringToJNode(contentAsString(result));
