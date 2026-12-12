@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { searchWords, getWordDetail, searchPhrases, getPhrase } from './api';
+import { searchWords, getWordDetail, searchPhrases, getPhrase, getRandomPhrase } from './api';
 import { RidmikParser } from './lib/ridmik';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { usePhoneticData } from './hooks/usePhoneticData';
@@ -307,7 +307,11 @@ export default function App() {
       focusSearch();
     } else {
       showPage(id, false);
-      if (isPhraseSection(id)) {
+      if (id === 'liked') {
+        // The word list stays next to the liked words: show the word results for the search text
+        phraseKindRef.current = null;
+        if (searchQuery.trim()) performSearch(searchQuery);
+      } else if (isPhraseSection(id)) {
         phraseKindRef.current = PHRASE_SECTIONS[id].kind;
         setPhraseResults(null);
         if (searchQuery.trim()) performSearch(searchQuery);
@@ -333,11 +337,27 @@ export default function App() {
   const activeSection = viewMode === 'empty' || viewMode === 'word' ? 'dictionary'
     : ['idioms', 'proverbs', 'liked'].includes(viewMode) ? viewMode : null;
 
-  // A word opened from the liked-words page
+  // The random button in the idioms and proverbs sections: a random phrase of that kind,
+  // put in the search box like a random word is
+  const handleSurprisePhrase = useCallback(() => {
+    const kind = phraseKindRef.current;
+    if (!kind) return;
+    getRandomPhrase(kind).then(phrase => {
+      if (!phrase?.id || phraseKindRef.current !== kind) return;
+      setSearchQuery(phrase.text);
+      performSearch(phrase.text);
+      setSelectedPhrase(phrase);
+    }).catch(() => {});
+  }, [performSearch]);
+
+  // A word opened from the liked-words page; the search text and its results stay as they are
   const handleOpenLikedWord = useCallback((spelling) => {
-    handleNavigate(spelling);
+    phraseKindRef.current = null;
+    setSelectedSpelling(spelling);
+    setViewMode('word');
+    getWordDetail(spelling).then(setWordDetail).catch(() => {});
     revealArticle();
-  }, [handleNavigate]);
+  }, []);
 
   const handleAdmin = useCallback((e) => {
     e.preventDefault();
@@ -492,6 +512,8 @@ export default function App() {
         candidates={candidates}
         onChange={handleSearchChange}
         onSurprise={handleSurprise}
+        onSurprisePhrase={isPhraseSection(viewMode) ? handleSurprisePhrase : null}
+        surpriseLabel={isPhraseSection(viewMode) ? `এলোমেলো ${PHRASE_SECTIONS[viewMode].name}` : undefined}
         onShare={handleShare}
         onCandidateSelect={handleCandidateSelect}
         onDismissCandidates={handleDismissCandidates}

@@ -144,6 +144,18 @@ public class PhraseControllerTests extends WithApplication {
     }
 
     @Test
+    public void random_isOfTheAskedKind() {
+        Helpers.running(Helpers.fakeApplication(), () -> {
+            createAsAdmin("পরীক্ষার এলোমেলো প্রবাদ", "PROVERB");
+            final Result r = Helpers.route(Helpers.fakeRequest(GET, PHRASES + "/random?kind=PROVERB"));
+            Assert.assertEquals(Helpers.OK, r.status());
+            Assert.assertEquals("PROVERB", json(r).get("kind").asText());
+            final Result bad = Helpers.route(Helpers.fakeRequest(GET, PHRASES + "/random?kind=SLANG"));
+            Assert.assertEquals(Helpers.BAD_REQUEST, bad.status());
+        });
+    }
+
+    @Test
     public void count_byKind() {
         Helpers.running(Helpers.fakeApplication(), () -> {
             final long idiomsBefore = json(Helpers.route(Helpers.fakeRequest(GET, PHRASES + "/count?kind=IDIOM"))).get("count").asLong();

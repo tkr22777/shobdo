@@ -44,6 +44,12 @@ export async function getIdiomOfDay() {
   return res.json();
 }
 
+export async function getRandomPhrase(kind) {
+  const res = await fetch(`/api/v1/phrases/random?kind=${kind}`);
+  if (!res.ok) throw new Error('Random phrase failed');
+  return res.json();
+}
+
 export async function getWordOfDay() {
   const res = await fetch('/api/v1/words/daily');
   if (!res.ok) throw new Error('Word of the day failed');

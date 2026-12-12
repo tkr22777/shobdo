@@ -143,6 +143,7 @@ POST    /api/v1/phrases/search                          controllers.PhraseContro
 POST    /api/v1/phrases/with-word                       controllers.PhraseController.phrasesWithWord()
 GET     /api/v1/phrases/count                           controllers.PhraseController.countPhrases(kind: String ?= null)
 GET     /api/v1/phrases/daily                           controllers.PhraseController.phraseOfTheDay(kind: String ?= null)
+GET     /api/v1/phrases/random                          controllers.PhraseController.randomPhrase(kind: String ?= null)
 GET     /api/v1/phrases/:id                             controllers.PhraseController.getPhrase(id: String)
 PUT     /api/v1/phrases/:id                             controllers.PhraseController.updatePhrase(id: String)
 DELETE  /api/v1/phrases/:id                             controllers.PhraseController.deletePhrase(id: String)

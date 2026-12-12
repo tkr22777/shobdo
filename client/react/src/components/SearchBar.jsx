@@ -39,7 +39,7 @@ const CheckSVG = () => (
   </svg>
 );
 
-export default function SearchBar({ value, transliterated, candidates = [], onChange, onSurprise, onShare, onCandidateSelect, onDismissCandidates, inputRef }) {
+export default function SearchBar({ value, transliterated, candidates = [], onChange, onSurprise, onSurprisePhrase, surpriseLabel = 'এলোমেলো শব্দ', onShare, onCandidateSelect, onDismissCandidates, inputRef }) {
   const [copied, setCopied] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const wrapRef = useRef(null);
@@ -61,7 +61,9 @@ export default function SearchBar({ value, transliterated, candidates = [], onCh
     return () => document.removeEventListener('mousedown', handler);
   }, [candidates, onDismissCandidates]);
 
+  // In the idioms and proverbs sections the parent picks a random phrase instead
   const handleSurprise = async () => {
+    if (onSurprisePhrase) { onSurprisePhrase(); return; }
     try {
       const data = await getRandomWord();
       if (data?.spelling) onSurprise(data);
@@ -115,8 +117,8 @@ export default function SearchBar({ value, transliterated, candidates = [], onCh
         <button
           id="surpriseBtn"
           className="share-btn surprise-btn"
-          title="এলোমেলো শব্দ"
-          aria-label="এলোমেলো শব্দ"
+          title={surpriseLabel}
+          aria-label={surpriseLabel}
           style={{ right: '46px' }}
           onClick={handleSurprise}
         >
