@@ -43,9 +43,6 @@ export default function PhraseDetail({ phrase, onWordClick }) {
         </div>
       )}
       <p className="phrase-beta-note"><BetaTag /> বাগধারা ও প্রবাদ অংশটি পরীক্ষামূলক; অনেক এন্ট্রি এখনো যাচাই হয়নি, ভুল থাকতে পারে।</p>
-      {sources.length > 0 && (
-        <p className="phrase-sources">উৎস: {sources.join(', ')} (CC BY-SA ও অন্যান্য উন্মুক্ত লাইসেন্স)।</p>
-      )}
     </div>
   );
 }

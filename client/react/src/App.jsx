@@ -534,7 +534,6 @@ export default function App() {
             onOpenWord={handleOpenLikedWord}
             onShowLiked={handleLiked}
             phrase={selectedPhrase}
-            onOpenPhrase={handleSelectPhrase}
           />
         )}
       </main>

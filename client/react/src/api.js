@@ -30,17 +30,6 @@ export async function searchPhrases(query, kind) {
   return res.json();
 }
 
-// The same list for the phrases that contain this word
-export async function phrasesWithWord(word) {
-  const res = await fetch('/api/v1/phrases/with-word', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ word }),
-  });
-  if (!res.ok) throw new Error('Phrases with word failed');
-  return res.json();
-}
-
 // The whole phrase: meanings, literalMeaning, examples, variants, words, sources
 export async function getPhrase(id) {
   const res = await fetch('/api/v1/phrases/' + encodeURIComponent(id));
