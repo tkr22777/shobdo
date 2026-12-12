@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import exceptions.AttemptRefused;
 import exceptions.EntityDoesNotExist;
 import exceptions.NoTestAvailable;
+import exceptions.PhraseRefused;
 import play.libs.Json;
 import play.mvc.Result;
 import play.mvc.Results;
@@ -13,7 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/** Turns the errors of the word test endpoints into JSON responses with the right status. */
+/** Turns the errors of the word test and phrase endpoints into JSON responses with the right status. */
 /* package private */ final class TestApiResults {
 
     private static final ShobdoLogger log = new ShobdoLogger(TestApiResults.class);
@@ -27,6 +28,9 @@ import java.util.function.Supplier;
             return Results.notFound(error(ex.getMessage()));
         } catch (AttemptRefused ex) {
             return Results.status(409, error(ex.getMessage(), ex.getCode()));
+        } catch (PhraseRefused ex) {
+            final int status = PhraseRefused.PHRASE_EXISTS.equals(ex.getCode()) ? 409 : 400;
+            return Results.status(status, error(ex.getMessage(), ex.getCode()));
         } catch (NoTestAvailable ex) {
             return Results.status(503, error(ex.getMessage()));
         } catch (IllegalArgumentException ex) {

@@ -72,6 +72,19 @@ poetry run python src/generation/generate_entries_batch.py $=G --combine   #    
 - The prompt is `src/generation/entry_batch_prompt.md`. Every answer is checked in code (`src/generation/batch_entries.py`); a word that fails is asked once more, then listed in `left_out.json`.
 - `entries.json` is `{word: [entry, ...]}`, the input of `upload_missing_entries.py`. (`$=V` is zsh; in bash write `$V`.)
 
+### Load idioms and proverbs (Phrases)
+
+```bash
+poetry run python src/phrases/transform.py --input data/discovery/idioms/idioms.jsonl --out-dir data/phrases
+# → phrases.json (API payloads) and left_out.json ({text: reason}); kept: 2+ sources, a meaning, no flag
+SHOBDO_SESSION_SECRET=<secret the local backend runs with> \
+poetry run python src/phrases/load.py --input data/phrases/phrases.json --progress data/phrases/load_progress.json
+```
+
+- Snapshot first, and run `data/mongodump/create-indexes.js` so the Phrases schema and indexes exist.
+- Writes go through `POST /api/v1/phrases` (ADMIN). The loader signs a local ADMIN session with the backend's
+  `SHOBDO_SESSION_SECRET` and refuses any host but localhost. Resumable; 409 (same text) counts as done.
+
 ### Key data files (gitignored, on disk only)
 
 | File | Description |
