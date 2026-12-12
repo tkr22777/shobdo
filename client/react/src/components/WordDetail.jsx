@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { useLikes } from '../context/LikeContext';
 import LikeButton from './LikeButton';
 import { readableUrl } from '../lib/shareUrl';
+import ComingSoonPage from './ComingSoonPage';
 import LikedWordsPage from './LikedWordsPage';
 import SettingsPage from './SettingsPage';
 
@@ -54,7 +55,7 @@ function EmptyState() {
   );
 }
 
-export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onShowLiked }) {
+export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onShowLiked, onShowDictionary }) {
   const { fetchLikeCount } = useLikes();
   const [shareCopied, setShareCopied] = useState(false);
   const articleRef = useRef(null);
@@ -90,6 +91,8 @@ export default function WordDetail({ data, viewMode, onTagClick, onOpenWord, onS
     content = <SettingsPage onShowLiked={onShowLiked} />;
   } else if (viewMode === 'liked') {
     content = <LikedWordsPage onOpenWord={onOpenWord} />;
+  } else if (viewMode === 'idioms' || viewMode === 'proverbs') {
+    content = <ComingSoonPage section={viewMode} onBack={onShowDictionary} />;
   } else if (!data) {
     content = <EmptyState />;
   } else {
