@@ -37,12 +37,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+import os
 import urllib.parse
 
 import requests
 
 from src.logger import setup_logger
 from src.word_client.models import MeaningRecord, WordRecord
+from src.word_client.session import SECRET_ENV, admin_cookie_header
 
 logger = setup_logger("word_client")
 
@@ -89,7 +91,10 @@ class WordClient:
     """
 
     def __init__(
-        self, base_url: str = DEFAULT_BASE_URL, timeout: int = DEFAULT_TIMEOUT
+        self,
+        base_url: str = DEFAULT_BASE_URL,
+        timeout: int = DEFAULT_TIMEOUT,
+        session_secret: str | None = None,
     ):
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
@@ -97,6 +102,14 @@ class WordClient:
         self._session.headers.update(
             {"Content-Type": "application/json", "Accept": "application/json"}
         )
+        # Writes need ADMIN: with the local backend's secret, sign an ADMIN session (localhost only).
+        secret = (
+            os.environ.get(SECRET_ENV, "") if session_secret is None else session_secret
+        )
+        if secret:
+            self._session.headers["Cookie"] = admin_cookie_header(
+                self.base_url, secret, "USR-word-client"
+            )
 
     # ------------------------------------------------------------------
     # Internal helpers
@@ -111,6 +124,13 @@ class WordClient:
         if resp.status_code in (400, 409):
             raise WordConflictError(
                 f"{method} {resp.url} → {resp.status_code}: {resp.text[:200]}"
+            )
+        if resp.status_code == 403:
+            raise WordAPIError(
+                method,
+                resp.url,
+                403,
+                f"needs ADMIN: set {SECRET_ENV} to the local backend's secret",
             )
         if not resp.ok:
             raise WordAPIError(method, resp.url, resp.status_code, resp.text)

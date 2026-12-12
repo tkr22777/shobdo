@@ -6,6 +6,7 @@ import pytest
 from phrases import client as pc
 from phrases import load as pl
 from phrases import transform as pt
+from word_client import session as ws
 
 
 def entry(**over):
@@ -59,7 +60,7 @@ def test_meanings_are_capped():
 
 
 def test_session_cookie_is_play_25_format():
-    cookie = pc.play_session_cookie({"userId": "U 1", "userRole": "ADMIN"}, "secret")
+    cookie = ws.play_session_cookie({"userId": "U 1", "userRole": "ADMIN"}, "secret")
     signature, encoded = cookie.split("-", 1)
     assert encoded == "userId=U+1&userRole=ADMIN"
     assert signature == hmac.new(b"secret", encoded.encode(), hashlib.sha1).hexdigest()
@@ -104,3 +105,18 @@ def test_load_skips_done_counts_exists_and_keeps_failures_for_a_rerun():
         and "ঘ" not in progress
     )
     assert saved  # progress was written
+
+
+def test_word_client_signs_an_admin_session_only_when_given_the_secret(monkeypatch):
+    from src.word_client.client import WordClient
+
+    monkeypatch.delenv(ws.SECRET_ENV, raising=False)
+    assert "Cookie" not in WordClient("http://localhost:9000")._session.headers
+    cookie = WordClient("http://localhost:9000", session_secret="s")._session.headers[
+        "Cookie"
+    ]
+    assert cookie.startswith("PLAY_SESSION=") and "userRole=ADMIN" in cookie
+    monkeypatch.setenv(ws.SECRET_ENV, "s")
+    assert "Cookie" in WordClient("http://127.0.0.1:9000")._session.headers
+    with pytest.raises(ValueError):
+        WordClient("https://www.shobdo.info")  # never sign for a remote backend
