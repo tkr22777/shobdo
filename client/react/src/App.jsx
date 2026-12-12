@@ -271,14 +271,15 @@ export default function App() {
   }, [selectedSpelling, viewMode]);
 
   // Settings and liked words have no address of their own, like the other pages below
-  const showPage = useCallback((mode) => {
+  // The sections bar passes reveal=false: switching sections keeps the page where it is.
+  const showPage = useCallback((mode, reveal = true) => {
     setViewMode(mode);
     setWordDetail(null);
     setSelectedSpelling(null);
     if (!isInitialLoad.current) {
       window.history.replaceState({}, '', '/');
     }
-    revealArticle();
+    if (reveal) revealArticle();
   }, []);
 
   const handleSettings = useCallback((e) => {
@@ -295,18 +296,22 @@ export default function App() {
   // between the dictionary and the phrase sections and is searched again there.
   const handleSection = useCallback((id) => {
     setSelectedPhrase(null);
+    // On phones, focusing the box would open the keyboard and scroll the page
+    const focusSearch = () => {
+      if (!window.matchMedia('(max-width: 640px)').matches) searchInputRef.current?.focus();
+    };
     if (id === 'dictionary') {
-      if (viewMode !== 'word') showPage('empty');
+      if (viewMode !== 'word') showPage('empty', false);
       phraseKindRef.current = null;
       if (searchQuery.trim()) performSearch(searchQuery);
-      searchInputRef.current?.focus();
+      focusSearch();
     } else {
-      showPage(id);
+      showPage(id, false);
       if (isPhraseSection(id)) {
         phraseKindRef.current = PHRASE_SECTIONS[id].kind;
         setPhraseResults(null);
         if (searchQuery.trim()) performSearch(searchQuery);
-        searchInputRef.current?.focus();
+        focusSearch();
       }
     }
   }, [viewMode, showPage, searchQuery, performSearch]);

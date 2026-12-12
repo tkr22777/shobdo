@@ -471,6 +471,14 @@ button.word-tag { background: none; font-family: inherit; }
 .wotd-idiom-def { max-width: 30vw; }
 .wotd-strip:has(.wotd-idiom) > .wotd-def { max-width: 32vw; }
 
+/* Phones: only today's word, on one line */
+@media (max-width: 640px) {
+  .wotd-strip { flex-wrap: nowrap; padding: 7px 16px; }
+  .wotd-idiom { display: none; }
+  .wotd-strip > .wotd-def,
+  .wotd-strip:has(.wotd-idiom) > .wotd-def { max-width: none; min-width: 0; }
+}
+
 /* ============================================================
    SEARCH SECTION
 ============================================================ */
