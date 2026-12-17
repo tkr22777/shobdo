@@ -1,41 +1,44 @@
 /* ============================================================
-   SHOBDO — AURIC THEME
-   Warm editorial design: ivory bg, amber accent, Playfair + Source Serif 4
+   SHOBDO — THEMES
+   Warm editorial design (Source Serif 4); default theme পোড়ামাটি
 ============================================================ */
 
 /* ---- Color Schemes ---- */
+/* The theme ids are older than the palettes; they stay so saved choices carry over. */
+/* পোড়ামাটি (Terracotta), the default */
 :root,
 [data-theme=""],
 [data-theme="green"] {
-  --bg: #FBF8F0;
-  --surface: #FFFFFF;
-  --text: #1C1510;
-  --text-soft: #3D3028;
-  --muted: #8B7055;
-  --subtle: #F0EAD8;
-  --border: #E5D8C0;
-  --accent: #C4881A;
-  --accent-light: #FEF3DC;
-  --accent-dark: #8B5A08;
-  --card-active: #FFF8EC;
-  --list-bg: #FAFAF5;
-  --shadow: 0 1px 3px rgba(28, 21, 16, 0.08);
+  --bg: #F6EEE8;
+  --surface: #FCF8F4;
+  --text: #1F1310;
+  --text-soft: #45302A;
+  --muted: #7A5A50;
+  --subtle: #EDE2DA;
+  --border: #E2D2C8;
+  --accent: #C66A42;
+  --accent-light: #F6E0D4;
+  --accent-dark: #8A3B1E;
+  --card-active: #FAEAE0;
+  --list-bg: #F2E8E1;
+  --shadow: 0 1px 3px rgba(31, 19, 16, 0.09);
 }
 
+/* তামা (Charcoal Copper) */
 [data-theme="dark"] {
-  --bg: #1A1510;
-  --surface: #241E16;
-  --text: #F0EAD8;
-  --text-soft: #D4C8B0;
-  --muted: #9A8870;
-  --subtle: #2E2820;
-  --border: #3A3028;
-  --accent: #D4A83A;
-  --accent-light: #3A2E18;
-  --accent-dark: #F5C850;
-  --card-active: #2E2010;
-  --list-bg: #1E180E;
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --bg: #17181A;
+  --surface: #1F2023;
+  --text: #ECE6DE;
+  --text-soft: #CFC6BA;
+  --muted: #9C948A;
+  --subtle: #25272A;
+  --border: #34363A;
+  --accent: #985426;
+  --accent-light: #3A2A20;
+  --accent-dark: #E8A47A;
+  --card-active: #2A2420;
+  --list-bg: #1A1B1D;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 [data-theme="blue"] {
@@ -86,20 +89,21 @@
   --shadow: 0 1px 3px rgba(18, 18, 28, 0.12);
 }
 
+/* সুন্দরবন (Sundarbans night) */
 [data-theme="dark-green"] {
-  --bg: #081208;
-  --surface: #0E1E10;
-  --text: #C8E8CC;
-  --text-soft: #90B898;
-  --muted: #407848;
-  --subtle: #122018;
-  --border: #1E3828;
-  --accent: #46C45C;
-  --accent-light: #122018;
-  --accent-dark: #78E090;
-  --card-active: #142418;
-  --list-bg: #0A160C;
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --bg: #0F1918;
+  --surface: #16221F;
+  --text: #EAF0EC;
+  --text-soft: #C3CEC8;
+  --muted: #8FA19A;
+  --subtle: #1B2926;
+  --border: #2A3A36;
+  --accent: #A35426;
+  --accent-light: #2B231B;
+  --accent-dark: #F0A46A;
+  --card-active: #1C2A27;
+  --list-bg: #121D1B;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 /* ============================================================
