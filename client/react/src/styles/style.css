@@ -22,7 +22,7 @@
   --card-active: #FAEAE0;
   --list-bg: #F2E8E1;
   --shadow: 0 1px 3px rgba(31, 19, 16, 0.09);
-  --pane-pattern: radial-gradient(rgba(122, 90, 80, 0.28) 1px, transparent 1.3px);
+  --pane-pattern: radial-gradient(rgba(122, 90, 80, 0.34) 0.6px, transparent 0.9px);
   --pane-pattern-size: 16px 16px;
 }
 
@@ -91,7 +91,7 @@
   --card-active: #E4F2F8;
   --list-bg: #DCDCE4;
   --shadow: 0 1px 3px rgba(18, 18, 28, 0.12);
-  --pane-pattern: radial-gradient(rgba(106, 106, 122, 0.28) 1px, transparent 1.3px);
+  --pane-pattern: radial-gradient(rgba(106, 106, 122, 0.34) 0.6px, transparent 0.9px);
   --pane-pattern-size: 16px 16px;
 }
 
