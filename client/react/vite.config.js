@@ -43,10 +43,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-        // capacitor-*: native app only (website visitors never load it); /design/: review pages
-        // outside the app, not cached and never answered with the app
-        globIgnores: ['**/capacitor-*.js', 'design/**'],
-        navigateFallbackDenylist: [/^\/design\//],
+        globIgnores: ['**/capacitor-*.js'], // native app only; website visitors never load it
         runtimeCaching: [
           {
             // Font CSS from Google — must be StaleWhileRevalidate so the

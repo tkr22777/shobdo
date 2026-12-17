@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /health-check.html
-Disallow: /design/
 
 Sitemap: https://www.shobdo.info/sitemap.xml
