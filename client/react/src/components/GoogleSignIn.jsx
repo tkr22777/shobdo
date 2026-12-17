@@ -1,13 +1,66 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getGoogleId, hasGoogleClientId, signInControlShown } from '../lib/googleIdentity';
+import { hasNativeGoogleConfig, nativeGoogleIdToken } from '../lib/nativeGoogleSignIn';
+import { isNativeApp } from '../lib/platform';
 
 const GSI_POLL_MS = 250;
 const GSI_MAX_POLLS = 32; // about 8 seconds
 
-// Google's own sign-in button with one line below it that says what is going on:
+// A Google sign-in button with one line below it that says what is going on:
 // loading, could not load, signing in, or failed. Used wherever a visitor can sign in.
+// The website shows Google's own (GIS) button; the native app uses the plugin's account picker.
 export default function GoogleSignIn() {
+  return isNativeApp() ? <NativeGoogleSignIn /> : <WebGoogleSignIn />;
+}
+
+function NativeGoogleSignIn() {
+  const { signIn, signInStatus, signInFailedText, clearSignInError } = useAuth();
+  const [picking, setPicking] = useState(false);
+  const [pickFailed, setPickFailed] = useState(false);
+
+  useEffect(() => signInControlShown(), []);
+
+  if (!hasNativeGoogleConfig()) {
+    return <p className="sign-in-note">এই অ্যাপে Google সাইন-ইন এখনো চালু করা হয়নি।</p>;
+  }
+
+  const working = picking || signInStatus === 'working';
+
+  const start = async () => {
+    clearSignInError();
+    setPickFailed(false);
+    setPicking(true);
+    try {
+      const idToken = await nativeGoogleIdToken();
+      setPicking(false);
+      if (idToken) await signIn(idToken); // null: the user closed Google's dialog
+    } catch {
+      setPicking(false);
+      setPickFailed(true);
+    }
+  };
+
+  let status = null;
+  if (working) {
+    status = <p className="sign-in-note" role="status">সাইন ইন হচ্ছে…</p>;
+  } else if (pickFailed || signInStatus === 'failed') {
+    status = <p className="sign-in-note sign-in-note--error" role="alert">{signInFailedText}</p>;
+  }
+
+  return (
+    <div className="google-sign-in">
+      <div className="sign-in-google">
+        <button type="button" className="sign-in-btn sign-in-native" onClick={start} disabled={working}>
+          Google দিয়ে সাইন ইন
+        </button>
+      </div>
+      <div className="sign-in-status">{status}</div>
+    </div>
+  );
+}
+
+function WebGoogleSignIn() {
   const { signInStatus, signInFailedText } = useAuth();
   const [gsiState, setGsiState] = useState('loading'); // 'loading' | 'ready' | 'failed'
   const googleBtnRef = useRef(null);

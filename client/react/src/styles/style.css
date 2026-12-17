@@ -1354,6 +1354,15 @@ button.word-tag { background: none; font-family: inherit; }
 
 .google-sign-in--failed .sign-in-google { display: none; }
 
+/* The native app's button, sized like Google's */
+.sign-in-native {
+  font-family: 'Noto Serif Bengali', serif;
+  font-size: .9rem;
+  min-width: 260px;
+  min-height: 44px;
+}
+.sign-in-native:disabled { opacity: .6; cursor: default; }
+
 /* Left-aligned where the text around it is */
 .settings-account .sign-in-google,
 .liked-state .sign-in-google { justify-content: flex-start; }
