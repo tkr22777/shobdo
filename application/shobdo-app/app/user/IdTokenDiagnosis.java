@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -34,11 +35,16 @@ public final class IdTokenDiagnosis {
      * holds, the signature is what failed (or Google's keys could not be read).
      */
     public static String whyRejected(final String idToken, final String expectedAudience, final long nowSeconds) {
+        return whyRejectedForAny(idToken, Collections.singletonList(expectedAudience), nowSeconds);
+    }
+
+    /** As above, with any of `expectedAudiences` accepted as audience. */
+    public static String whyRejectedForAny(final String idToken, final List<String> expectedAudiences, final long nowSeconds) {
         final JsonNode claims = claims(idToken);
         if (claims == null) {
             return MALFORMED;
         }
-        if (!hasAudience(claims.get("aud"), expectedAudience)) {
+        if (expectedAudiences.stream().noneMatch(expected -> hasAudience(claims.get("aud"), expected))) {
             return AUDIENCE;
         }
         if (!GOOGLE_ISSUERS.contains(claims.path("iss").asText())) {
