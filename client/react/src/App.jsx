@@ -568,10 +568,10 @@ export default function App() {
         <div className="footer-inner">
           <span className="footer-copy">© ২০২৫ শব্দ</span>
           <div className="footer-theme-swatches">
-            {[{ id: 'green',      label: 'সবুজ',  bg: '#FBF8F0', ring: '#C4881A' },
-              { id: 'dark',       label: 'রাত',   bg: '#1A1510', ring: '#D4A83A' },
-              { id: 'gray',       label: 'পাথর',  bg: '#E4E4E8', ring: '#4A7FA0' },
-              { id: 'dark-green', label: 'অরণ্য', bg: '#081208', ring: '#46C45C' },
+            {[{ id: 'green',      label: 'পোড়ামাটি', bg: '#F6EEE8', ring: '#C66A42' },
+              { id: 'dark',       label: 'তামা',     bg: '#17181A', ring: '#E8A47A' },
+              { id: 'gray',       label: 'পাথর',     bg: '#E4E4E8', ring: '#4A7FA0' },
+              { id: 'dark-green', label: 'সুন্দরবন',  bg: '#0F1918', ring: '#F0A46A' },
             ].map(t => (
               <button
                 key={t.id}
