@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { apiFetch } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useLikes } from '../context/LikeContext';
 import { toBengaliDigits } from '../lib/bengali';
@@ -57,7 +58,7 @@ function StatusCheck() {
     setStatus('loading');
     setDetails(null);
     setError(null);
-    fetch('/api/v1/health', { headers: { Accept: 'application/json' } })
+    apiFetch('/api/v1/health',{ headers: { Accept: 'application/json' } })
       .then(res => {
         // While the backend restarts the proxy answers with an HTML error page, not JSON
         if (!res.ok) throw new Error('not ok');
