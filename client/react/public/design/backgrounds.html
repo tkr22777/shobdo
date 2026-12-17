@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Shobdo backgrounds</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;600;700&family=Source+Serif+4:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Source Serif 4', serif; background: #e9e9ec; color: #222; }
+  .top { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid #ccc; padding: 10px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+  .top button { font: inherit; padding: 4px 10px; border: 1px solid #bbb; background: #fff; border-radius: 4px; cursor: pointer; }
+  .top button.on { background: #222; color: #fff; border-color: #222; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 20px; padding: 18px 16px 60px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid #ccc; border-radius: 8px; overflow: hidden; }
+  .meta { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #ddd; }
+  .meta b { font-size: 14px; }
+  .meta span { color: #666; }
+
+  /* ---- app mock (theme tokens only) ---- */
+  .app { background: var(--bg); color: var(--text); font-size: 13px; }
+  .mh { background: var(--surface); border-bottom: 1px solid var(--border); padding: 11px 18px; display: flex; align-items: baseline; gap: 10px; }
+  .logo { font-family: 'Noto Serif Bengali', serif; font-weight: 700; font-size: 24px; }
+  .sub { font-size: 11px; color: var(--muted); }
+  .strip { background: var(--text); color: var(--bg); padding: 6px 18px; font-size: 11px; display: flex; gap: 8px; }
+  .strip .l { font-size: 9px; font-weight: 700; letter-spacing: .14em; color: var(--accent); }
+  .strip .w { font-family: 'Noto Serif Bengali', serif; font-weight: 700; }
+  .secs { background: var(--surface); border-bottom: 1px solid var(--border); display: flex; justify-content: center; gap: 18px; padding: 7px 0 5px; font-family: 'Noto Serif Bengali', serif; color: var(--muted); }
+  .secs .on { color: var(--text); border-bottom: 2px solid var(--accent); }
+  .search { background: var(--surface); border-bottom: 1px solid var(--border); padding: 9px 18px; }
+  .sbox { border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 7px 12px; font-family: 'Noto Serif Bengali', serif; }
+  .main { display: flex; min-height: 290px; }
+  .list { width: 32%; background: var(--list-bg); border-right: 1px solid var(--border); }
+  .wc { padding: 8px 12px; border-bottom: 1px solid var(--border); font-family: 'Noto Serif Bengali', serif; color: var(--text-soft); }
+  .wc.on { background: var(--card-active); border-left: 3px solid var(--accent); padding-left: 9px; color: var(--text); font-weight: 600; }
+  .art { flex: 1; padding: 18px 24px; position: relative; background-color: var(--bg); }
+  .art > * { position: relative; }
+  .k { font-size: 9px; font-weight: 700; letter-spacing: .16em; color: var(--accent-dark); }
+  .hw { font-family: 'Noto Serif Bengali', serif; font-size: 30px; font-weight: 700; margin: 4px 0; }
+  .mn { font-family: 'Noto Serif Bengali', serif; color: var(--text-soft); line-height: 1.6; margin: 4px 0; }
+  .mn b { color: var(--accent-dark); margin-right: 4px; }
+  .ex { border-left: 2px solid var(--accent); background: var(--subtle); padding: 6px 10px; font-family: 'Noto Serif Bengali', serif; font-style: italic; color: var(--text-soft); margin: 8px 0; }
+
+  /* ---- background options, applied to the reading pane (.art) ---- */
+  .bg-grain .art { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.4 0 0 0 0 0.3 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .bg-wash .art { background-image: radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%), radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--accent-dark) 6%, transparent), transparent 65%); }
+  .bg-fade .art { background-image: linear-gradient(to bottom, var(--bg), color-mix(in srgb, var(--subtle) 70%, var(--bg)) 100%); }
+  .bg-dots .art { background-image: radial-gradient(color-mix(in srgb, var(--muted) 22%, transparent) 1px, transparent 1.2px); background-size: 18px 18px; }
+  .bg-ruled .art { background-image: repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--border) 55%, transparent) 27px 28px); }
+  .bg-letter .art::before { content: 'অ'; position: absolute; right: 4%; bottom: -6%; font-family: 'Noto Serif Bengali', serif; font-weight: 700; font-size: 230px; line-height: 1; color: var(--text); opacity: .045; pointer-events: none; }
+  .bg-vignette .art { background-image: radial-gradient(130% 100% at 50% 30%, transparent 55%, color-mix(in srgb, var(--text) 7%, transparent) 100%); }
+  .bg-kantha .art { background-image: repeating-linear-gradient(to right, color-mix(in srgb, var(--accent) 16%, transparent) 0 6px, transparent 6px 12px), repeating-linear-gradient(to right, color-mix(in srgb, var(--accent) 16%, transparent) 0 6px, transparent 6px 12px); background-size: 100% 1px, 100% 1px; background-position: 0 14px, 0 calc(100% - 14px); background-repeat: no-repeat; }
+  .bg-alpana .art { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23888' stroke-width='1'%3E%3Ccircle cx='220' cy='220' r='60'/%3E%3Ccircle cx='220' cy='220' r='90'/%3E%3Cpath d='M220 130 Q175 175 130 220 M220 160 Q190 190 160 220'/%3E%3Ccircle cx='160' cy='160' r='5'/%3E%3Ccircle cx='175' cy='136' r='3'/%3E%3Ccircle cx='136' cy='175' r='3'/%3E%3C/g%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right bottom; background-blend-mode: normal; }
+  .bg-alpana .art::after { content: ''; position: absolute; inset: 0; background: var(--bg); opacity: .82; pointer-events: none; }
+  .bg-alpana .art > * { z-index: 1; }
+  .bg-arc .art { background-image: radial-gradient(circle at 105% 110%, transparent 0 150px, color-mix(in srgb, var(--accent) 12%, transparent) 150px 151px, transparent 151px 190px, color-mix(in srgb, var(--accent) 8%, transparent) 190px 191px, transparent 191px 230px, color-mix(in srgb, var(--accent) 5%, transparent) 230px 231px, transparent 231px); }
+</style>
+</head>
+<body>
+<div class="top"><a href="/design/">← Design</a><b>Backgrounds for the reading pane</b><span>Theme:</span><span id="themes"></span></div>
+<div class="grid" id="grid"></div>
+
+<template id="mock">
+  <div class="app">
+    <div class="mh"><span class="logo">শব্দ</span><span class="sub">বাংলা অভিধান</span></div>
+    <div class="strip"><span class="l">আজকের শব্দ</span>·<span class="w">অনুরাগ</span>·<i>গভীর ভালোবাসা</i></div>
+    <div class="secs"><span class="on">অভিধান</span><span>বাগধারা</span><span>প্রবাদ</span><span>পছন্দের শব্দ</span></div>
+    <div class="search"><div class="sbox">মাথা</div></div>
+    <div class="main">
+      <div class="list"><div class="wc on">মাথা</div><div class="wc">মাথাব্যথা</div><div class="wc">মাথাপিছু</div><div class="wc">মাথানো</div></div>
+      <div class="art">
+        <div class="k">বিশেষ্য · NOUN</div>
+        <div class="hw">মাথা</div>
+        <p class="mn"><b>১.</b>দেহের ঊর্ধ্বাংশ; শির; মস্তক।</p>
+        <p class="mn"><b>২.</b>বুদ্ধি; মেধা।</p>
+        <div class="ex">তার মাথা খুব পরিষ্কার।</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+const THEMES = {"পোড়ামাটি": {"--bg": "#F6EEE8", "--surface": "#FCF8F4", "--text": "#1F1310", "--text-soft": "#45302A", "--muted": "#7A5A50", "--subtle": "#EDE2DA", "--border": "#E2D2C8", "--accent": "#C66A42", "--accent-light": "#F6E0D4", "--accent-dark": "#8A3B1E", "--card-active": "#FAEAE0", "--list-bg": "#F2E8E1"}, "তামা": {"--bg": "#17181A", "--surface": "#1F2023", "--text": "#ECE6DE", "--text-soft": "#CFC6BA", "--muted": "#9C948A", "--subtle": "#25272A", "--border": "#34363A", "--accent": "#985426", "--accent-light": "#3A2A20", "--accent-dark": "#E8A47A", "--card-active": "#2A2420", "--list-bg": "#1A1B1D"}, "পাথর": {"--bg": "#E4E4E8", "--surface": "#F0F0F4", "--text": "#18181C", "--text-soft": "#38383E", "--muted": "#6A6A7A", "--subtle": "#D8D8E2", "--border": "#C4C4D0", "--accent": "#4A7FA0", "--accent-light": "#DCF0F8", "--accent-dark": "#2A5F80", "--card-active": "#E4F2F8", "--list-bg": "#DCDCE4"}, "সুন্দরবন": {"--bg": "#0F1918", "--surface": "#16221F", "--text": "#EAF0EC", "--text-soft": "#C3CEC8", "--muted": "#8FA19A", "--subtle": "#1B2926", "--border": "#2A3A36", "--accent": "#A35426", "--accent-light": "#2B231B", "--accent-dark": "#F0A46A", "--card-active": "#1C2A27", "--list-bg": "#121D1B"}};
+const OPTIONS = [
+  ['plain', 'Plain', 'today: flat colour'],
+  ['grain', 'Paper grain', 'very fine noise, like uncoated paper'],
+  ['wash', 'Soft wash', 'two faint accent glows in opposite corners'],
+  ['fade', 'Quiet fade', 'the page darkens a touch toward the bottom'],
+  ['dots', 'Dot grid', 'sparse, faint dots like a notebook'],
+  ['ruled', 'Ruled lines', 'faint horizontal lines like an exercise book'],
+  ['letter', 'Watermark অ', 'one large, very faint letter in the corner'],
+  ['arc', 'Ripples', 'three thin rings from the bottom corner, like a drop in a pond'],
+  ['vignette', 'Soft vignette', 'edges a shade darker, the centre stays clear'],
+  ['kantha', 'Kantha stitch', 'one faint running stitch at the top and bottom of the pane'],
+  ['alpana', 'Alpana corner', 'a faint alpana-style curl in the bottom corner'],
+];
+let theme = 'পোড়ামাটি';
+try { theme = localStorage.getItem('shobdo-bg-theme') || theme; } catch {}
+const bar = document.getElementById('themes');
+Object.keys(THEMES).forEach(name => {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.onclick = () => { theme = name; try { localStorage.setItem('shobdo-bg-theme', name); } catch {} render(); };
+  bar.appendChild(b);
+});
+function render() {
+  [...bar.children].forEach(b => b.classList.toggle('on', b.textContent === theme));
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  OPTIONS.forEach(([id, name, note], i) => {
+    const card = document.createElement('div');
+    card.className = 'card bg-' + id;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.innerHTML = '<b></b> <span></span>';
+    meta.querySelector('b').textContent = (i + 1) + '. ' + name;
+    meta.querySelector('span').textContent = '— ' + note;
+    const app = document.getElementById('mock').content.firstElementChild.cloneNode(true);
+    Object.entries(THEMES[theme]).forEach(([k, v]) => app.style.setProperty(k, v));
+    card.append(meta, app);
+    grid.appendChild(card);
+  });
+}
+render();
+</script>
+</body>
+</html>
