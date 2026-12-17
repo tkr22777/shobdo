@@ -22,6 +22,8 @@
   --card-active: #FAEAE0;
   --list-bg: #F2E8E1;
   --shadow: 0 1px 3px rgba(31, 19, 16, 0.09);
+  --pane-pattern: radial-gradient(rgba(122, 90, 80, 0.28) 1px, transparent 1.3px);
+  --pane-pattern-size: 16px 16px;
 }
 
 /* তামা (Charcoal Copper) */
@@ -39,6 +41,8 @@
   --card-active: #2A2420;
   --list-bg: #1A1B1D;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --pane-pattern: repeating-linear-gradient(45deg, transparent 0, transparent 11px, rgba(156, 148, 138, 0.09) 11px, rgba(156, 148, 138, 0.09) 12px);
+  --pane-pattern-size: auto;
 }
 
 [data-theme="blue"] {
@@ -87,6 +91,8 @@
   --card-active: #E4F2F8;
   --list-bg: #DCDCE4;
   --shadow: 0 1px 3px rgba(18, 18, 28, 0.12);
+  --pane-pattern: radial-gradient(rgba(106, 106, 122, 0.28) 1px, transparent 1.3px);
+  --pane-pattern-size: 16px 16px;
 }
 
 /* সুন্দরবন (Sundarbans night) */
@@ -104,6 +110,8 @@
   --card-active: #1C2A27;
   --list-bg: #121D1B;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --pane-pattern: repeating-linear-gradient(45deg, transparent 0, transparent 11px, rgba(143, 161, 154, 0.09) 11px, rgba(143, 161, 154, 0.09) 12px);
+  --pane-pattern-size: auto;
 }
 
 /* ============================================================
@@ -756,8 +764,11 @@ button.word-tag { background: none; font-family: inherit; }
   flex: 1;
   overflow-y: auto;
   padding: 48px 52px;
-  background: var(--bg);
-  transition: background 0.2s ease;
+  background-color: var(--bg);
+  /* the theme's pattern: dot grid on light themes, hatch on dark ones (plain where unset) */
+  background-image: var(--pane-pattern, none);
+  background-size: var(--pane-pattern-size, auto);
+  transition: background-color 0.2s ease;
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
