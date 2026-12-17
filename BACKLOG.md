@@ -188,6 +188,9 @@ PWA manifest + service worker are already in place (app is installable).
 Add an in-app install prompt so users on mobile are actively nudged to save
 the app to their home screen rather than relying on the browser's buried menu.
 
+### [~] Google Play app (TWA)
+Config and steps in `mobile/`; owner needs the Play account, signing and `assetlinks.json`.
+
 ---
 
 ## Data Schema

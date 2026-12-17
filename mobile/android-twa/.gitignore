@@ -1,0 +1,5 @@
+# Bubblewrap output and the signing key stay local; only the config is tracked.
+*
+!.gitignore
+!twa-manifest.json
+!assetlinks.template.json
