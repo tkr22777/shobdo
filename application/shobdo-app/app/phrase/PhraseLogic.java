@@ -108,11 +108,20 @@ public class PhraseLogic {
 
     /** The phrase of the day: the same for everyone on a UTC date, a different one each day. */
     public Phrase ofTheDay(final PhraseKind kind, final java.time.LocalDate dateUtc) {
+        return atIndex(kind, total -> dateUtc.toEpochDay() % total);
+    }
+
+    /** A random phrase of this kind (either kind when null), for the random button. */
+    public Phrase random(final PhraseKind kind) {
+        return atIndex(kind, total -> java.util.concurrent.ThreadLocalRandom.current().nextLong(total));
+    }
+
+    private Phrase atIndex(final PhraseKind kind, final java.util.function.LongUnaryOperator pick) {
         final long total = store.count(kind);
         if (total == 0) {
             throw new EntityDoesNotExist("No phrases of kind " + kind);
         }
-        final int index = (int) (dateUtc.toEpochDay() % total);
+        final int index = (int) pick.applyAsLong(total);
         final Phrase phrase = store.getAtIndex(kind, index);
         if (phrase == null) {
             throw new EntityDoesNotExist("No phrase at index " + index);

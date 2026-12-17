@@ -76,6 +76,11 @@ public class PhraseController extends Controller {
         });
     }
 
+    /** ?kind=IDIOM | PROVERB, or either when left out: a random phrase. */
+    public Result randomPhrase(final String kind) {
+        return TestApiResults.run("randomPhrase", () -> ok(Json.toJson(phraseLogic.random(kindOf(kind)))));
+    }
+
     /** ?kind=IDIOM | PROVERB, or both when left out. */
     public Result countPhrases(final String kind) {
         return TestApiResults.run("countPhrases", () ->

@@ -173,6 +173,23 @@ public class PhraseLogicTest {
     }
 
     @Test
+    public void random_picksAnIndexWithinTheKind() {
+        when(store.count(PhraseKind.PROVERB)).thenReturn(5L);
+        when(store.getAtIndex(eq(PhraseKind.PROVERB), anyInt()))
+            .thenAnswer(inv -> stored("PHR-" + inv.getArgument(1), "প্রবাদ " + inv.getArgument(1)));
+        for (int i = 0; i < 50; i++) {
+            final int index = Integer.parseInt(logic.random(PhraseKind.PROVERB).getId().substring(4));
+            assertTrue(index >= 0 && index < 5);
+        }
+    }
+
+    @Test(expected = EntityDoesNotExist.class)
+    public void random_noPhrases_doesNotExist() {
+        when(store.count(PhraseKind.IDIOM)).thenReturn(0L);
+        logic.random(PhraseKind.IDIOM);
+    }
+
+    @Test
     public void wordsOf_splitsOnSpacesAndPunctuation() {
         assertEquals(Arrays.asList("ঘরের", "শত্রু", "বিভীষণ"), PhraseLogic.wordsOf("ঘরের শত্রু, বিভীষণ।"));
         assertEquals(Arrays.asList("ধরি", "মাছ", "না", "ছুঁই", "পানি"), PhraseLogic.wordsOf("ধরি মাছ না ছুঁই পানি"));
