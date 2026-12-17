@@ -1,0 +1,27 @@
+{
+  "packageId": "info.shobdo.app",
+  "host": "www.shobdo.info",
+  "name": "শব্দ — বাংলা অভিধান",
+  "launcherName": "শব্দ",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#C66A42",
+  "navigationColor": "#1F1310",
+  "backgroundColor": "#F6EEE8",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://www.shobdo.info/icons/icon-512.png",
+  "maskableIconUrl": "https://www.shobdo.info/icons/icon-512-maskable.png",
+  "webManifestUrl": "https://www.shobdo.info/manifest.webmanifest",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "shobdo"
+  },
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "enableSiteSettingsShortcut": true
+}
