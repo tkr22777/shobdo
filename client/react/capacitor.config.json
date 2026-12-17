@@ -1,0 +1,18 @@
+{
+  "appId": "info.shobdo.app",
+  "appName": "শব্দ",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "apple": false,
+        "facebook": false,
+        "twitter": false
+      }
+    }
+  }
+}

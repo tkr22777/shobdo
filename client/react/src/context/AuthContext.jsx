@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { getMe, signInWithGoogle as apiSignIn, signOut as apiSignOut } from '../api';
 import { isSignInControlShown, setCredentialHandler } from '../lib/googleIdentity';
+import { nativeGoogleSignOut } from '../lib/nativeGoogleSignIn';
+import { isNativeApp } from '../lib/platform';
 
 const AuthContext = createContext(null);
 
@@ -59,6 +61,7 @@ export function AuthProvider({ children }) {
       showNotice('সাইন আউট করা যায়নি। আবার চেষ্টা করুন।', true);
       return;
     }
+    if (isNativeApp()) nativeGoogleSignOut(); // never throws
     setUser(null);
     setSignInStatus('idle');
     showNotice('সাইন আউট হয়েছে');

@@ -15,6 +15,8 @@ application/shobdo-app/project/project/
 # React build output and deps — rebuilt inside Docker
 client/react/node_modules/
 client/react/dist/
+client/react/ios/
+client/react/android/
 client/react/.env*
 
 # Local dev / IDE

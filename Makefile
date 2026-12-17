@@ -15,7 +15,9 @@ generate-react-env:
 		exit 1; \
 	fi
 	$(eval GOOGLE_CLIENT_ID=$(shell grep --color=never '^SHOBDO_GOOGLE_CLIENT_ID=' deploy/local.env | cut -d'=' -f2-))
+	$(eval GOOGLE_IOS_CLIENT_ID=$(shell grep --color=never '^SHOBDO_GOOGLE_IOS_CLIENT_ID=' deploy/local.env | cut -d'=' -f2-))
 	@echo "VITE_GOOGLE_CLIENT_ID=$(GOOGLE_CLIENT_ID)" > client/react/.env.local
+	@echo "VITE_GOOGLE_IOS_CLIENT_ID=$(GOOGLE_IOS_CLIENT_ID)" >> client/react/.env.local
 	@echo "Generated client/react/.env.local"
 
 # Generate sitemap.xml from the MongoDB BSON dump into client/react/public/sitemap.xml

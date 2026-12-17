@@ -7,6 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // registered in main.jsx, on the website only
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'শব্দ - বাংলা অভিধান',
@@ -42,6 +43,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globIgnores: ['**/capacitor-*.js'], // native app only; website visitors never load it
         runtimeCaching: [
           {
             // Font CSS from Google — must be StaleWhileRevalidate so the
@@ -75,6 +77,16 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        // Capacitor and the sign-in plugin are lazy chunks only the native app loads; the prefix
+        // keeps them out of the service worker's precache (globIgnores above).
+        chunkFileNames: (chunk) =>
+          chunk.moduleIds.some((id) => /\/node_modules\/@(capacitor|capgo)\//.test(id))
+            ? 'assets/capacitor-[hash].js'
+            : 'assets/[name]-[hash].js',
+      },
+    },
   },
   server: {
     proxy: {
