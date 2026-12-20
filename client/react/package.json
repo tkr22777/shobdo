@@ -10,16 +10,16 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@capacitor/android": "9.0.0",
-    "@capacitor/core": "9.0.0",
-    "@capacitor/ios": "9.0.0",
-    "@capgo/capacitor-social-login": "9.0.0",
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0",
+    "@capgo/capacitor-social-login": "9.0.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-helmet-async": "^2.0.5"
   },
   "devDependencies": {
-    "@capacitor/cli": "9.0.0",
+    "@capacitor/cli": "9.2.0",
     "@vitejs/plugin-react": "^4.3.4",
     "vite": "^7.3.8",
     "vite-plugin-pwa": "^2.0.0"
